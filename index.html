@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="uz">
 <head>
@@ -386,12 +385,6 @@ footer{text-align:center;color:#66758d;font-size:11px;padding:25px 10px;margin-t
    <h1>OTA</h1>
    <p class="hero-sub">Mehr • Oila • Birlik • Hayot saboqlari</p>
    <button class="primary" onclick="go('teams')">BELLASHUVNI BOSHLASH →</button>
-   <div class="features">
-    <span class="feature">6 ta interaktiv o‘yin</span>
-    <span class="feature">3D animatsiyalar</span>
-    <span class="feature">Avtomatik ball</span>
-    <span class="feature">Doskaga mos</span>
-   </div>
   </div>
  </div>
  <footer>«OTA» HIKOYASI ASOSIDA • ADABIY BELLASHUV</footer>
@@ -467,10 +460,11 @@ footer{text-align:center;color:#66758d;font-size:11px;padding:25px 10px;margin-t
     <h3>Rost yoki yolg‘on</h3>
     <p>Hikoyadagi voqealarni tahlil qiling.</p><span class="arrow">↗</span>
    </button>
-   <button class="game-card" onclick="startGame('order')">
-    <span class="game-number">05 / XOTIRA</span>
-    <h3>Voqealar ketma-ketligi</h3>
-    <p>Hikoyadagi hodisalarni tartiblang.</p><span class="arrow">↗</span>
+   <button class="game-card" onclick="startGame('wrong')">
+    <span class="game-number">05 / DIQQAT</span>
+    <h3>Qaysi biri xato berilgan?</h3>
+    <p>Hikoya haqidagi noto‘g‘ri ma’lumotni toping.</p>
+    <span class="arrow">↗</span>
    </button>
    <button class="game-card" onclick="startGame('fast')">
     <span class="game-number">06 / TEZKORLIK</span>
@@ -534,6 +528,45 @@ let teams=[
 let active=0,gameType="",index=0,answered=false;
 let gameQuestions=[],chestDone=0,chestCurrent=-1;
 let audioCtx=null;
+
+/* SAVOL AUDIO FAYLLARI */
+const questionAudioFiles = [
+ "voicelab-preview.wav",
+ "voicelab-speech.wav",
+ ...Array.from({length:18},(_,i)=>`voicelab-speech (${i+1}).wav`),
+ ...Array.from({length:6},(_,i)=>`voicelab-preview (${i+1}).wav`)
+];
+
+let currentQuestionAudio = null;
+
+function playQuestionAudio(){
+ const offsets = {
+  quiz:0,
+  who:5,
+  truth:10,
+  fast:15,
+  wrong:20
+ };
+
+ const audioIndex = offsets[gameType] + index;
+ const file = questionAudioFiles[audioIndex];
+
+ if(!file){
+  toast("Bu savol uchun audio topilmadi!");
+  return;
+ }
+
+ if(currentQuestionAudio){
+  currentQuestionAudio.pause();
+  currentQuestionAudio.currentTime = 0;
+ }
+
+ currentQuestionAudio = new Audio("audio/" + file);
+
+ currentQuestionAudio.play().catch(()=>{
+  toast("Audio faylni ochib bo‘lmadi. Fayl nomini tekshiring.");
+ });
+}
 
 function makeParticles(){
  const root=$("particles");
@@ -602,70 +635,282 @@ function startGames(){
  go("games");
 }
 
+/* SAVOLLAR */
 const questions={
  quiz:[
-  {q:"Chol Hamidulloning xatti-harakatiga munosabat bildirganda qaysi ikki jihatni bir-biridan ajratadi?",a:["Qo‘shni bilan kelishmovchilik va xotiniga qo‘l ko‘tarish","Ish va dam olish","Ota-onaga hurmat va farzand tarbiyasi","Boylik va kambag‘allik"],c:0},
-  {q:"Cholning farzandlarini bir joyga yig‘ishga intilishi uning qaysi ichki kechinmasini ko‘rsatadi?",a:["Mansabga intilishini","Yolg‘izlik va sog‘inchni, oilaviy yaqinlikka ehtiyojini","Farzandlarini jazolash istagini","Mol-mulkini taqsimlash niyatini"],c:1},
-  {q:"Jurnalist o‘g‘liga aytilgan nasihatning asosiy mazmuni qaysi javobda to‘g‘ri ifodalangan?",a:["Har qanday fikrni yozish kerak","Faqat mashhur odamlar haqida yozish kerak","Inson yozayotgan gapiga o‘zi ishonishi, so‘zi va ishi mos bo‘lishi kerak","Ko‘proq maqtov yozish kerak"],c:2},
-  {q:"Hikoyada «Hayot kitobidan» degan javob qanday ma’noni anglatadi?",a:["Ota barcha bilimni faqat kitobdan olganini","Hayotiy tajriba va kuzatishlar ham donolik manbai ekanini","Ota kitob o‘qishni yoqtirmasligini","Farzandlar savol berolmasligini"],c:1},
-  {q:"Hikoyaning yakunidagi daryo voqeasi ota obrazining qaysi xususiyatini eng kuchli namoyon qiladi?",a:["Mansabparastligini","O‘z manfaatini birinchi o‘ringa qo‘yishini","Mehr-shafqat va fidoyiligini","Boylikka intilishini"],c:2}
+  {
+   q:"Chol Hamidulloga nima uchun tanbeh beradi?",
+   a:[
+    "Xotiniga qo‘l ko‘targani uchun",
+    "Ishga kech qolgani uchun",
+    "Do‘stlari bilan uchrashgani uchun",
+    "Uyini ta’mirlamagani uchun"
+   ],
+   c:0
+  },
+  {
+   q:"Chol nima uchun farzandlarini bir joyga yig‘ishni xohlaydi?",
+   a:[
+    "Ularga ish buyurish uchun",
+    "Ularni sog‘ingani va birga bo‘lishni istagani uchun",
+    "Ulardan pul so‘rash uchun",
+    "Bayram o‘tkazish uchun"
+   ],
+   c:1
+  },
+  {
+   q:"Ota jurnalist o‘g‘liga qanday maslahat beradi?",
+   a:[
+    "Ko‘proq kitob sotib olishni",
+    "Faqat yaxshi yangilik yozishni",
+    "O‘zi ishonmagan gapni yozmaslikni",
+    "Har kuni gazeta o‘qishni"
+   ],
+   c:2
+  },
+  {
+   q:"«Hayot kitobidan» degan javob nimani bildiradi?",
+   a:[
+    "Hayotdan olgan tajriba va saboqlarni",
+    "Faqat darsliklardan o‘rganishni",
+    "Kitob yozishni",
+    "Maktabda o‘qishni"
+   ],
+   c:0
+  },
+  {
+   q:"Hikoya oxirida ota daryoda bolani ko‘rganda nima qiladi?",
+   a:[
+    "Uyiga qaytadi",
+    "Boshqalarga xabar beradi",
+    "Yordam berishga shoshiladi",
+    "Uzoqdan kuzatib turadi"
+   ],
+   c:2
+  }
  ],
  who:[
-  {q:"Oila birligi, yaxshi niyat va farzandlar ahilligini doim ta’kidlaydigan markaziy obraz kim?",a:["Chol — ota","Hamidullo","Jo‘ravoy","Kenja o‘g‘il"],c:0},
-  {q:"O‘z kasbi jurnalistika bo‘lsa-da, yozayotgan gapiga ishonish masalasida tanbeh olgan qahramon kim?",a:["Rais o‘g‘il","Jurnalist o‘g‘il","Hamidullo","Kenja o‘g‘il"],c:1},
-  {q:"«Chaman qizi» deb mehr bilan ataladigan qahramon kim?",a:["Kampir","Hamidulloning xotini","Gulira’no","Kenja kelin"],c:2},
-  {q:"Otasi olib bergan mashinada yuradigan va ota-onasiga ham xizmat qiladigan qahramon kim?",a:["Kenja o‘g‘il","Jurnalist","Vazir o‘g‘il","To‘ng‘ich o‘g‘il"],c:0},
-  {q:"Hikoyaning oxirida daryoda oqayotgan bolani ko‘rganida yordamga shoshilgan kim?",a:["Jo‘ravoy","Ota","Jurnalist","Hamidullo"],c:1}
+  {
+   q:"Farzandlarini yaxshi ko‘radigan va ularning ahil bo‘lishini istaydigan qahramon kim?",
+   a:["Chol — ota","Hamidullo","Jo‘ravoy","Kenja o‘g‘il"],
+   c:0
+  },
+  {
+   q:"Jurnalist bo‘lib ishlaydigan qahramon kim?",
+   a:["Rais o‘g‘il","Jurnalist o‘g‘il","Hamidullo","Kenja o‘g‘il"],
+   c:1
+  },
+  {
+   q:"«Chaman qizi» deb atalgan qahramon kim?",
+   a:["Kampir","Hamidulloning xotini","Gulira’no","Kenja kelin"],
+   c:2
+  },
+  {
+   q:"Otasi olib bergan mashinada yuradigan qahramon kim?",
+   a:["Kenja o‘g‘il","Jurnalist","Vazir o‘g‘il","To‘ng‘ich o‘g‘il"],
+   c:0
+  },
+  {
+   q:"Hikoya oxirida daryodagi bolaga yordam berishga shoshilgan kim?",
+   a:["Jo‘ravoy","Ota","Jurnalist","Hamidullo"],
+   c:1
+  }
  ],
  truth:[
-  {q:"Ota Hamidulloga xotinini urganini ma’qullab, uni oqlaydi.",a:["ROST","YOLG‘ON"],c:1},
-  {q:"Ota farzandlarining birga yashashi va bir-birini qo‘llashini oilaning kuchi deb biladi.",a:["ROST","YOLG‘ON"],c:0},
-  {q:"Jurnalist o‘g‘ilga berilgan nasihat so‘z va amal uyg‘unligiga taalluqli.",a:["ROST","YOLG‘ON"],c:0},
-  {q:"Cholning farzandlarini yig‘ishi faqat dasturxon yozish va ovqatlanish uchun edi.",a:["ROST","YOLG‘ON"],c:1},
-  {q:"Hikoya oxirida ota daryodagi bolani qutqarishga urinadi.",a:["ROST","YOLG‘ON"],c:0}
+  {
+   q:"Ota Hamidulloning xotiniga qo‘l ko‘targanini to‘g‘ri deb hisoblaydi.",
+   a:["ROST","YOLG‘ON"],
+   c:1
+  },
+  {
+   q:"Ota farzandlari bir-biriga yordam berishini xohlaydi.",
+   a:["ROST","YOLG‘ON"],
+   c:0
+  },
+  {
+   q:"Ota jurnalist o‘g‘liga yozgan gapiga o‘zi ishonishi kerakligini aytadi.",
+   a:["ROST","YOLG‘ON"],
+   c:0
+  },
+  {
+   q:"Chol farzandlarini faqat ovqatlanish uchun yig‘adi.",
+   a:["ROST","YOLG‘ON"],
+   c:1
+  },
+  {
+   q:"Hikoya oxirida ota daryodagi bolaga yordam berishga harakat qiladi.",
+   a:["ROST","YOLG‘ON"],
+   c:0
+  }
  ],
  fast:[
-  {q:"Ota uchun oiladagi tinchlikning muhim sharti nima?",a:["O‘zaro ahillik va hurmat","Faqat boylik","Faqat mansab","Ko‘p mehmon"],c:0},
-  {q:"Ota jurnalistga nega tanbeh beradi?",a:["Ishiga kechikkani uchun","O‘zi ishonmagan fikrni yozgani uchun","Ko‘p savol bergani uchun","Uyga kech kelgani uchun"],c:1},
-  {q:"Cholning daryo bo‘yiga borishi uning qanday odatini ko‘rsatadi?",a:["O‘yga toladi va voqealarni xayolan tahlil qiladi","Savdo qiladi","Do‘stlari bilan uchrashadi","Baliq ovlaydi"],c:0},
-  {q:"Hamidulloning xatosi nimada edi?",a:["Qo‘shni bilan kelishmovchilikni zo‘ravonlik bilan hal qilgani","Ishga bormagani","Otasini chaqirmagani","Mashinasini sotgani"],c:0},
-  {q:"Hikoyaning yakuniy voqeasi qanday g‘oyani kuchaytiradi?",a:["Insonparvarlik va fidoyilikni","Boylik orttirishni","Mansabga erishishni","Yolg‘izlikni"],c:0}
+  {
+   q:"Ota oilada nimani eng muhim deb biladi?",
+   a:["Ahillik va hurmatni","Boylikni","Mansabni","Ko‘p mehmonni"],
+   c:0
+  },
+  {
+   q:"Ota jurnalist o‘g‘liga nima uchun tanbeh beradi?",
+   a:["Ishga kech qolgani uchun","O‘zi ishonmagan gapni yozgani uchun","Ko‘p gapirgani uchun","Kitob o‘qimagani uchun"],
+   c:1
+  },
+  {
+   q:"Chol daryo bo‘yida nima qiladi?",
+   a:["O‘yga toladi","Savdo qiladi","Do‘stlari bilan uchrashadi","Baliq ovlaydi"],
+   c:0
+  },
+  {
+   q:"Hamidullo qanday xato qiladi?",
+   a:["Kelishmovchilikni urish bilan hal qilmoqchi bo‘ladi","Ishga bormaydi","Otasini chaqirmaydi","Mashinasini sotadi"],
+   c:0
+  },
+  {
+   q:"Hikoya oxirida qaysi fazilat ko‘rsatiladi?",
+   a:["Mehribonlik va yordam berish","Boylik orttirish","Mansabga erishish","Yolg‘izlik"],
+   c:0
+  }
  ]
 };
 
+/* 05-O‘YIN: QAYSI BIRI XATO BERILGAN? */
+const wrongQuestions=[
+ {
+  q:"Quyidagi ma’lumotlardan qaysi biri XATO?",
+  a:[
+   "Ota farzandlarini sog‘inadi.",
+   "Ota oilada ahillikni istaydi.",
+   "Ota farzandlarining bir-biriga mehribon bo‘lishini xohlaydi.",
+   "Ota farzandlarining doimo urishib yurishini istaydi."
+  ],
+  c:3
+ },
+ {
+  q:"Jurnalist o‘g‘il haqidagi qaysi ma’lumot XATO?",
+  a:[
+   "U jurnalist bo‘lib ishlaydi.",
+   "Ota unga nasihat qiladi.",
+   "U yozayotgan gapiga ishonishi kerak.",
+   "Ota unga yolg‘on xabar yozishni maslahat beradi."
+  ],
+  c:3
+ },
+ {
+  q:"Ota haqidagi qaysi fikr XATO?",
+  a:[
+   "U farzandlarini yaxshi ko‘radi.",
+   "U oilaning ahilligini qadrlaydi.",
+   "U farzandlariga befarq.",
+   "U odamlarga yordam berishga tayyor."
+  ],
+  c:2
+ },
+ {
+  q:"Hikoyaning oxiridagi voqea haqida qaysi fikr XATO?",
+  a:[
+   "Ota daryoda bolani ko‘radi.",
+   "Ota bolaga yordam berishga shoshiladi.",
+   "Ota bolani ko‘rib, yordam berishni istamaydi.",
+   "Bu voqea otaning mehribonligini ko‘rsatadi."
+  ],
+  c:2
+ },
+ {
+  q:"Hamidullo haqidagi qaysi ma’lumot XATO?",
+  a:[
+   "Uning xotini bilan kelishmovchiligi bo‘ladi.",
+   "Ota unga nasihat qiladi.",
+   "Uning xatti-harakati otani tashvishga soladi.",
+   "Ota uning xatti-harakatini ma’qullaydi."
+  ],
+  c:3
+ },
+ {
+  q:"Hikoyaning asosiy g‘oyasi haqida qaysi fikr XATO?",
+  a:[
+   "Oila a’zolari ahil bo‘lishi kerak.",
+   "Mehr va hurmat muhim qadriyatlardir.",
+   "Inson boshqalarga yordam berishi kerak.",
+   "Boylik oiladagi mehrdan ustun turadi."
+  ],
+  c:3
+ }
+];
+
 const chestQuestions=[
- {q:"Otaning farzandlarini bir joyga yig‘ishga bo‘lgan ehtiyojini hikoyadagi qaysi holatlar ochib beradi?",a:"Uy huvillab qolganidan siqilishi, nevaralar shovqinini sog‘inishi va farzandlarini davraga to‘plashi."},
- {q:"Ota Hamidulloga tanbeh berayotganda nima uchun nevaralarini ham eslatadi?",a:"Bolalar oldida zo‘ravonlik qilishning yomonligini, kattalarning xatti-harakati bolalarga ta’sir qilishini anglatadi."},
- {q:"Jurnalistga aytilgan nasihatni o‘z so‘zlaringiz bilan izohlang.",a:"Inson yozayotgan fikriga o‘zi ishonishi, so‘zi va amali bir-biriga mos bo‘lishi kerak."},
- {q:"«O‘zbekning birligi, kuchi oilada» degan fikrni hikoya voqealari bilan tushuntiring.",a:"Ota farzandlarining bir-biriga suyanishi, hurmat qilishi va bir davrada ahil bo‘lishini qadrlaydi."},
- {q:"Hikoya oxiridagi daryo voqeasi nima uchun asarning muhim nuqtasi hisoblanadi?",a:"Otaning gaplari faqat nasihat emasligini, uning mehr-shafqati amalda ham namoyon bo‘lishini ko‘rsatadi."},
- {q:"«Hayot kitobidan» degan javob orqali muallif qanday fikrni ilgari suradi?",a:"Hayotiy tajriba, kuzatish va boshdan kechirilgan voqealar insonni donolikka o‘rgatadi."}
+ {
+  q:"Ota nima uchun farzandlarini bir joyga yig‘ishni xohlaydi?",
+  a:"Ota farzandlarini va nevaralarini sog‘inadi. Ularning birga bo‘lib, ahil yashashini istaydi."
+ },
+ {
+  q:"Ota Hamidulloga nima uchun tanbeh beradi?",
+  a:"Chunki Hamidullo xotini bilan kelishmovchilikni urish orqali hal qilmoqchi bo‘ladi. Ota bunday qilish noto‘g‘ri ekanini tushuntiradi."
+ },
+ {
+  q:"Ota jurnalist o‘g‘liga qanday maslahat beradi?",
+  a:"Odam yozayotgan gapiga o‘zi ishonishi kerak. Uning so‘zi va qilayotgan ishi bir-biriga mos bo‘lishi kerak."
+ },
+ {
+  q:"«O‘zbekning birligi, kuchi oilada» degan gapni qanday tushunasiz?",
+  a:"Oila a’zolari bir-birini hurmat qilishi, qo‘llab-quvvatlashi va ahil yashashi kerak."
+ },
+ {
+  q:"Hikoya oxirida ota daryoda bolani ko‘rganda nima qiladi?",
+  a:"Ota bolaga yordam berish uchun shoshiladi. Bu uning mehribon va jasur ekanini ko‘rsatadi."
+ },
+ {
+  q:"«Hayot kitobidan» degan gapning ma’nosi nima?",
+  a:"Inson hayotda ko‘rgan va boshidan kechirgan voqealardan ham ko‘p narsani o‘rganadi."
+ }
 ];
 
 function startGame(type){
  gameType=type;index=0;answered=false;chestDone=0;chestCurrent=-1;
  const titles={
-  quiz:"BILIMLAR BELLASHUVI",who:"KIM HAQIDA?",
-  truth:"ROST YOKI YOLG‘ON",fast:"TEZKOR SAVOLLAR",
-  chest:"SIRLI SANDIQ",order:"VOQEALAR KETMA-KETLIGI"
+  quiz:"BILIMLAR BELLASHUVI",
+  who:"KIM HAQIDA?",
+  truth:"ROST YOKI YOLG‘ON",
+  fast:"TEZKOR SAVOLLAR",
+  chest:"SIRLI SANDIQ",
+  wrong:"QAYSI BIRI XATO BERILGAN?"
  };
  $("gameName").textContent=titles[type];
  $("turnLabel").textContent=teams[active].name+" NAVBATI";
  $("pointsLabel").textContent=type==="chest"?"+15 BALL":"+10 BALL";
  go("game");
+
  if(type==="chest")renderChest();
- else if(type==="order")renderOrder();
- else{gameQuestions=questions[type];renderQuestion()}
+ else if(type==="wrong"){
+  gameQuestions=wrongQuestions;
+  renderQuestion();
+ }
+ else{
+  gameQuestions=questions[type];
+  renderQuestion();
+ }
 }
+
 function renderQuestion(){
  const q=gameQuestions[index];
  if(!q){finishGame();return}
+
+ if(currentQuestionAudio){
+  currentQuestionAudio.pause();
+  currentQuestionAudio.currentTime=0;
+ }
+
  answered=false;
  $("progressBar").style.width=(index/gameQuestions.length*100)+"%";
+
  $("gameContent").innerHTML=`
  <div class="question-box">
   <div class="question-count">SAVOL ${index+1} / ${gameQuestions.length}</div>
   <h2>${q.q}</h2>
+
+  <button class="secondary" onclick="playQuestionAudio()"
+   style="margin-bottom:25px;font-weight:900;border-color:#67b6ff88">
+   🔊 SAVOLNI ESHITISH
+  </button>
+
   <div class="answers">
    ${q.a.map((a,i)=>`<button class="answer" onclick="chooseAnswer(${i})">${String.fromCharCode(65+i)}. ${a}</button>`).join("")}
   </div>
@@ -673,6 +918,7 @@ function renderQuestion(){
   <div class="next-row"><button class="primary next-btn" id="nextBtn" onclick="nextQuestion()">DAVOM ETISH →</button></div>
  </div>`;
 }
+
 function chooseAnswer(choice){
  if(answered)return;
  answered=true;
@@ -694,12 +940,22 @@ function chooseAnswer(choice){
  }
  $("nextBtn").classList.add("show");
 }
+
 function nextQuestion(){
+ if(currentQuestionAudio){
+  currentQuestionAudio.pause();
+  currentQuestionAudio.currentTime=0;
+ }
  index++;
  switchTeam();
  renderQuestion();
 }
+
 function finishGame(){
+ if(currentQuestionAudio){
+  currentQuestionAudio.pause();
+  currentQuestionAudio.currentTime=0;
+ }
  $("progressBar").style.width="100%";
  $("gameContent").innerHTML=`
  <div class="question-box">
@@ -728,6 +984,7 @@ function renderChest(){
   <div id="chestTask"></div>
  </div>`;
 }
+
 function openChest(i){
  if($("chest"+i).disabled)return;
  chestCurrent=i;
@@ -753,6 +1010,7 @@ function openChest(i){
   </div>`;
  sound("click");
 }
+
 function judgeChest(correct){
  if(chestCurrent<0)return;
  const panel=document.querySelector(".teacher-panel");
@@ -779,63 +1037,6 @@ function judgeChest(correct){
  chestCurrent=-1;
 }
 
-/* VOQEALAR TARTIBI */
-const orderCorrect=[
- "Chol daryo bo‘yida xayol suradi.",
- "Hamidulloning xotini bilan kelishmovchiligi haqida xabar oladi.",
- "Chol Hamidulloning uyiga borib unga nasihat qiladi.",
- "Yakshanba kuni farzandlar katta hovliga yig‘iladi.",
- "Chaman qiz otasining oldiga keladi.",
- "Chol daryoda oqayotgan bolani ko‘rib, yordamga shoshadi."
-];
-let orderItems=[];
-function renderOrder(){
- orderItems=[...orderCorrect].sort(()=>Math.random()-.5);
- drawOrder();
-}
-function drawOrder(){
- $("progressBar").style.width="0%";
- $("gameContent").innerHTML=`
- <div class="question-box">
-  <div class="question-count">VOQEALAR KETMA-KETLIGI</div>
-  <h2>Hikoyadagi voqealarni to‘g‘ri tartiblang</h2>
-  <p style="color:var(--muted)">↑ va ↓ tugmalari yordamida voqealarni joylashtiring.</p>
-  <div class="sort-list">
-   ${orderItems.map((v,i)=>`
-    <div class="sort-item">
-     <span>${i+1}. ${v}</span>
-     <span>
-      <button onclick="moveOrder(${i},-1)" ${i===0?"disabled":""}>↑</button>
-      <button onclick="moveOrder(${i},1)" ${i===5?"disabled":""}>↓</button>
-     </span>
-    </div>`).join("")}
-  </div>
-  <div id="orderFeedback" class="feedback"></div>
-  <div class="action-row">
-   <button class="primary" onclick="checkOrder()">TARTIBNI TEKSHIRISH</button>
-  </div>
- </div>`;
-}
-function moveOrder(i,d){
- const j=i+d;
- if(j<0||j>=orderItems.length)return;
- [orderItems[i],orderItems[j]]=[orderItems[j],orderItems[i]];
- sound("click");drawOrder();
-}
-function checkOrder(){
- const correct=orderItems.every((x,i)=>x===orderCorrect[i]);
- if(correct){
-  addPoints(30);sound("win");
-  $("orderFeedback").textContent="BARAKALLA! BARCHASI TO‘G‘RI. +30 BALL";
-  $("orderFeedback").className="feedback good";
-  $("progressBar").style.width="100%";
- }else{
-  sound("bad");
-  $("orderFeedback").textContent="TARTIB XATO. YANA BIR BOR URINIB KO‘RING.";
-  $("orderFeedback").className="feedback bad";
- }
-}
-
 /* NATIJALAR */
 function showResults(){
  $("resultName1").textContent=teams[0].name;
@@ -852,6 +1053,7 @@ function showResults(){
  }
  go("results");sound("win");
 }
+
 function resetAll(){
  teams=[
   {name:$("name1").value.trim()||"ZUKKOLAR",score:0},
