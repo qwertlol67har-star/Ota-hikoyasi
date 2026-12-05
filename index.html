@@ -587,11 +587,13 @@ footer{text-align:center;color:#66758d;font-size:11px;padding:25px 10px;margin-t
 .book-stage,.book-cover{display:flex;align-items:center;justify-content:center}.team-grid,.game-grid,.answers,.chest-grid,.judge-buttons,.result-scores,.timer-fields,.live-scoreboard{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;margin-left:auto;margin-right:auto}.team-grid>*,.answers>*,.judge-buttons>*,.result-scores>*,.timer-fields>*{width:calc(50% - 16px);margin:7px}.game-grid>*{width:calc(33.333% - 16px);margin:7px}.chest-grid>*{width:calc(25% - 16px);margin:7px}.live-team{flex:1;padding:8px}.score-vs{align-self:center;margin:8px}.live-turn{width:100%;padding:5px}.winner-card{width:100%;max-width:650px}.utility{position:relative;z-index:5;text-align:right;padding:8px 15px;background:#101b2d;border-bottom:1px solid #354764}.utility button{margin:3px;min-height:44px;background:#20334e;color:#fff;border:1px solid #536b8c;border-radius:8px;padding:8px 12px}.screen{min-height:calc(100vh - 65px)}button{min-height:48px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}button:focus{outline:2px solid #efc77e;outline-offset:2px}.game-card:disabled{opacity:.5;cursor:default;transform:none}.game-card h3{font-size:23px}.game-card p{font-size:15px}.answer{font-size:19px;min-height:76px}.question-box h2{font-size:30px}.question-box{padding:30px;border-top:3px solid #efc77e}.feedback{font-size:19px}.feedback.good{animation:feedbackPop .35s ease}.feedback.bad{animation:feedbackPop .35s ease}@keyframes feedbackPop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}.lite *{animation:none!important;transition:none!important}.lite #particles,.lite .float-scene{display:none}.lite .chest.opened .chest-lid{transform:rotateX(-115deg)}.confetti-piece{animation-name:confettiFallLegacy}@keyframes confettiFallLegacy{to{transform:translateY(110vh) rotate(720deg);opacity:.1}}.chest-question summary{padding:14px;min-height:48px}.primary{font-size:17px}.screen:not(.active){display:none}.hero h1{font-size:100px}.hero-sub{font-size:18px}.top-actions>*{margin-left:6px}
 @media(max-width:800px){.game-grid>*{width:calc(50% - 16px)}.team-grid>*{width:100%}.question-box h2{font-size:25px}.question-box{padding:20px}}@media(max-width:520px){.game-grid>*,.answers>*,.judge-buttons>*,.timer-fields>*{width:100%}.chest-grid>*{width:calc(50% - 16px)}.utility{text-align:center}.utility button{font-size:12px}.hero h1{font-size:72px}.answer{font-size:17px;min-height:62px}.question-box h2{font-size:22px}.screen{padding:12px}.game-card{min-height:135px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.float-scene,#particles{display:none!important}.screen.active{position:relative;z-index:1}.hero,.center,.play-area{position:relative;z-index:2}button{position:relative;z-index:3;min-height:60px}button:focus{outline:4px solid #ffdf8b!important;background-color:#344d70} .section-title h2{font-size:38px}.winner-card h2{font-size:42px}.winner-card .winner-points{font-size:48px}.result-winner h1{font-size:55px}.live-team-score{font-size:36px}.live-team-name{font-size:16px}.book-cover{font-family:Georgia,serif}body{font-family:Arial,sans-serif} #tvStatus{color:#a3b2c8;font-size:12px;margin-right:8px}
 </style>
 </head>
 
 <body>
-<div id="particles"></div><div class="utility"><button id="soundToggle" onclick="toggleSound()">Ovoz: yoqilgan</button><button id="liteToggle" onclick="toggleLite()">Yengil rejim: o‘chiq</button><button onclick="fullScreen()">⛶ Ekran</button></div>
+<div id="particles"></div><div class="utility"><span id="tvStatus">JavaScript ishga tushmagan</span><button id="soundToggle" onclick="toggleSound()">Ovoz: yoqilgan</button><button id="liteToggle" onclick="toggleLite()">Yengil rejim: o‘chiq</button><button onclick="fullScreen()">⛶ Ekran</button></div>
 
 <!-- G‘OLIB EKRANI -->
 <div id="winnerCelebration">
@@ -773,7 +775,7 @@ footer{text-align:center;color:#66758d;font-size:11px;padding:25px 10px;margin-t
  <div class="center result-winner">
   <div class="eyebrow">Bellashuv yakunlandi</div>
   <h1 id="winnerTitle">G‘OLIB!</h1>
-  <p id="winnerDesc" style="color:var(--muted)">Ajoyib bellashuv!</p>
+  <p id="winnerDesc" style="color:#a3b2c8">Ajoyib bellashuv!</p>
   <div class="result-scores">
    <div class="result-score">
     <span id="resultName1">ZUKKOLAR</span>
@@ -795,988 +797,866 @@ footer{text-align:center;color:#66758d;font-size:11px;padding:25px 10px;margin-t
 
 
 <script>
-var $=function(id){return document.getElementById(id);};
-
-function nodes(selector,root){return Array.prototype.slice.call((root||document).querySelectorAll(selector));}
-var completed={}, started=false, muted=false, lite=false;
-let teams=[
- {name:"ZUKKOLAR",score:0},
- {name:"BILIMDONLAR",score:0}
+function LegacySet() { this.items = {}; }
+LegacySet.prototype.has = function (k) { return this.items[k] === true; };
+LegacySet.prototype.add = function (k) { this.items[k] = true; };
+var $ = function (id) { return document.getElementById(id); };
+function nodes(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
+var completed = {}, started = false, muted = false, lite = false;
+var teams = [
+    { name: "ZUKKOLAR", score: 0 },
+    { name: "BILIMDONLAR", score: 0 }
 ];
-
-let active=0,gameType="",index=0,answered=false;
-let gameQuestions=[];
-let chestDone=0,chestCurrent=-1;
-let chestUsed=new Set();
-let chestJudged=false;
-let chestDeck=[];
-let audioCtx=null;
-let currentQuestionAudio=null;
-let toastTimeout=null;
-let confettiTimeout=null;
-
-let timerSettings={
- quiz:0,chest:0,who:0,truth:0,wrong:0,fast:0
+var active = 0, gameType = "", index = 0, answered = false;
+var gameQuestions = [];
+var chestDone = 0, chestCurrent = -1;
+var chestUsed = new LegacySet();
+var chestJudged = false;
+var chestDeck = [];
+var audioCtx = null;
+var currentQuestionAudio = null;
+var toastTimeout = null;
+var confettiTimeout = null;
+var timerSettings = {
+    quiz: 0, chest: 0, who: 0, truth: 0, wrong: 0, fast: 0
 };
-
-let timerInterval=null;
-let timerRemaining=0;
-let timerExpired=false;
-
-const sectionNames={
- quiz:"Bilimlar bellashuvi",
- chest:"Sirli sandiq",
- who:"Kim haqida?",
- truth:"Rost yoki yolg‘on",
- wrong:"Qaysi biri xato berilgan?",
- fast:"Tezkor savollar"
+var timerInterval = null;
+var timerRemaining = 0;
+var timerExpired = false;
+var sectionNames = {
+    quiz: "Bilimlar bellashuvi",
+    chest: "Sirli sandiq",
+    who: "Kim haqida?",
+    truth: "Rost yoki yolg‘on",
+    wrong: "Qaysi biri xato berilgan?",
+    fast: "Tezkor savollar"
 };
-
 /* MUSIQA BOSHQARUVI */
-
-function stopAllMusic(){musicToken++;}
-var musicToken=0;
-function playStartMusic(){sound("intro");}
-function playWinnerMusic(){sound("win");}
+function stopAllMusic() { musicToken++; }
+var musicToken = 0;
+function playStartMusic() { sound("intro"); }
+function playWinnerMusic() { sound("win"); }
 /* VAQT SOZLAMALARI */
-
-function saveTimerSettings(silent){
- var pending={};
- for(const section of Object.keys(timerSettings)){
-  const input=$("timer-"+section);
-  const raw=input.value.trim();
-
-  if(raw===""){
-   pending[section]=0;
-   continue;
-  }
-
-  const seconds=Number(raw);
-
-  if(!isFinite(seconds)||Math.floor(seconds)!==seconds||seconds<0||seconds>3600){
-   toast(sectionNames[section]+": 0 dan 3600 gacha soniya kiriting!");
-   input.focus();
-   return false;
-  }
-
-  pending[section]=seconds;
- }
-
- timerSettings=pending;
- updateTimerSettingsInfo();
- if(!silent)toast("Vaqt sozlamalari saqlandi!");
- return true;
+function saveTimerSettings(silent) {
+    var pending = {};
+    for (var _i = 0, _a = Object.keys(timerSettings); _i < _a.length; _i++) {
+        var section = _a[_i];
+        var input = $("timer-" + section);
+        var raw = input.value.trim();
+        if (raw === "") {
+            pending[section] = 0;
+            continue;
+        }
+        var seconds = Number(raw);
+        if (!isFinite(seconds) || Math.floor(seconds) !== seconds || seconds < 0 || seconds > 3600) {
+            toast(sectionNames[section] + ": 0 dan 3600 gacha soniya kiriting!");
+            input.focus();
+            return false;
+        }
+        pending[section] = seconds;
+    }
+    timerSettings = pending;
+    updateTimerSettingsInfo();
+    if (!silent)
+        toast("Vaqt sozlamalari saqlandi!");
+    return true;
 }
-
-function removeAllTimerSettings(){
- Object.keys(timerSettings).forEach(section=>{
-  timerSettings[section]=0;
-  $("timer-"+section).value=0;
- });
-
- updateTimerSettingsInfo();
- toast("Barcha bo‘limlarda vaqt o‘chirildi!");
+function removeAllTimerSettings() {
+    Object.keys(timerSettings).forEach(function (section) {
+        timerSettings[section] = 0;
+        $("timer-" + section).value = 0;
+    });
+    updateTimerSettingsInfo();
+    toast("Barcha bo‘limlarda vaqt o‘chirildi!");
 }
-
-function updateTimerSettingsInfo(){
- const activeSettings=Object.keys(timerSettings).map(function(k){return [k,timerSettings[k]];})
-  .filter(function(pair){return pair[1]>0;})
-  .map(function(pair){return sectionNames[pair[0]]+": "+pair[1]+" soniya";});
-
- $("timerSettingsInfo").textContent=activeSettings.length
-  ? "Belgilangan vaqtlar: "+activeSettings.join(" • ")
-  : "Hozircha vaqt belgilanmagan. Barcha bo‘limlar vaqtsiz ishlaydi.";
+function updateTimerSettingsInfo() {
+    var activeSettings = Object.keys(timerSettings).map(function (k) { return [k, timerSettings[k]]; })
+        .filter(function (pair) { return pair[1] > 0; })
+        .map(function (pair) { return sectionNames[pair[0]] + ": " + pair[1] + " soniya"; });
+    $("timerSettingsInfo").textContent = activeSettings.length
+        ? "Belgilangan vaqtlar: " + activeSettings.join(" • ")
+        : "Hozircha vaqt belgilanmagan. Barcha bo‘limlar vaqtsiz ishlaydi.";
 }
-
-function stopTimer(){
- if(timerInterval){
-  clearInterval(timerInterval);
-  timerInterval=null;
- }
+function stopTimer() {
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
 }
-
-function hideTimer(){
- const display=$("timerDisplay");
- if(display)display.classList.remove("active");
- stopTimer();
+function hideTimer() {
+    var display = $("timerDisplay");
+    if (display)
+        display.classList.remove("active");
+    stopTimer();
 }
-
-function startTimer(onTimeUp){
- stopTimer();
-
- const seconds=timerSettings[gameType]||0;
- const display=$("timerDisplay");
-
- if(!display||seconds<=0){
-  if(display)display.classList.remove("active");
-  return;
- }
-
- var deadline=Date.now()+seconds*1000;
- timerRemaining=seconds;
- timerExpired=false;
-
- display.classList.add("active");
- updateTimerDisplay();
-
- timerInterval=setInterval(()=>{
-  timerRemaining--;
-  updateTimerDisplay();
-
-  if(timerRemaining<=0){
-   stopTimer();
-   timerExpired=true;
-   onTimeUp();
-  }
- },250);
+function startTimer(onTimeUp) {
+    stopTimer();
+    var seconds = timerSettings[gameType] || 0;
+    var display = $("timerDisplay");
+    if (!display || seconds <= 0) {
+        if (display)
+            display.classList.remove("active");
+        return;
+    }
+    var deadline = Date.now() + seconds * 1000;
+    timerRemaining = seconds;
+    timerExpired = false;
+    display.classList.add("active");
+    updateTimerDisplay();
+    timerInterval = setInterval(function () {
+        timerRemaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        updateTimerDisplay();
+        if (timerRemaining <= 0) {
+            stopTimer();
+            timerExpired = true;
+            onTimeUp();
+        }
+    }, 250);
 }
-
-function updateTimerDisplay(){
- const number=$("timerNumber");
- const circle=$("timerCircle");
-
- if(!number||!circle)return;
-
- number.textContent=timerRemaining;
- circle.classList.toggle("warning",timerRemaining<=10);
+function updateTimerDisplay() {
+    var number = $("timerNumber");
+    var circle = $("timerCircle");
+    if (!number || !circle)
+        return;
+    number.textContent = timerRemaining;
+    circle.classList.toggle("warning", timerRemaining <= 10);
 }
-
 /* AUDIO 1–26 */
-
-const questionAudioFiles=Array.from(
- {length:26},(_,i)=>`audio${i+1}.mp3`
-);
-
-function playQuestionAudio(){
- if(muted){toast("Ovoz o‘chirilgan.");return;}
- stopQuestionAudio();
- var q=gameQuestions[index];if(!q)return;
- var offsets={quiz:0,who:5,truth:10,fast:15,wrong:20};
- var file=questionAudioFiles[offsets[gameType]+index];
- if(!file)return;
- var audio=new Audio("audio/"+file);currentQuestionAudio=audio;
- var failed=false;
- function fallback(){if(failed||currentQuestionAudio!==audio)return;failed=true;currentQuestionAudio=null;
- if(window.speechSynthesis&&window.SpeechSynthesisUtterance){try{var u=new SpeechSynthesisUtterance(q.q);u.lang="uz-UZ";u.rate=.88;window.speechSynthesis.speak(u);toast("MP3 yo‘q: qurilma ovozidan foydalanilmoqda.");}catch(e){toast("Savol ovozi mavjud emas.");}}else toast("Savol audiosi mavjud emas.");}
- audio.onerror=fallback;try{var r=audio.play();if(r&&r.catch)r.catch(fallback);}catch(e){fallback();}
+var questionAudioFiles = [];
+for (var ai = 1; ai <= 26; ai++)
+    questionAudioFiles.push("audio" + ai + ".mp3");
+function playQuestionAudio() {
+    if (muted) {
+        toast("Ovoz o‘chirilgan.");
+        return;
+    }
+    stopQuestionAudio();
+    var q = gameQuestions[index];
+    if (!q)
+        return;
+    var offsets = { quiz: 0, who: 5, truth: 10, fast: 15, wrong: 20 };
+    var file = questionAudioFiles[offsets[gameType] + index];
+    if (!file)
+        return;
+    var audio = new Audio("audio/" + file);
+    currentQuestionAudio = audio;
+    var failed = false;
+    function fallback() {
+        if (failed || currentQuestionAudio !== audio)
+            return;
+        failed = true;
+        currentQuestionAudio = null;
+        if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+            try {
+                var u = new SpeechSynthesisUtterance(q.q);
+                u.lang = "uz-UZ";
+                u.rate = .88;
+                window.speechSynthesis.speak(u);
+                toast("MP3 yo‘q: qurilma ovozidan foydalanilmoqda.");
+            }
+            catch (e) {
+                toast("Savol ovozi mavjud emas.");
+            }
+        }
+        else
+            toast("Savol audiosi mavjud emas.");
+    }
+    audio.onerror = fallback;
+    try {
+        var r = audio.play();
+        if (r && r.catch)
+            r.catch(fallback);
+    }
+    catch (e) {
+        fallback();
+    }
 }
-function stopQuestionAudio(){if(currentQuestionAudio){currentQuestionAudio.pause();currentQuestionAudio=null;}if(window.speechSynthesis)window.speechSynthesis.cancel();}
+function stopQuestionAudio() { if (currentQuestionAudio) {
+    currentQuestionAudio.pause();
+    currentQuestionAudio = null;
+} try {
+    if (window.speechSynthesis)
+        window.speechSynthesis.cancel();
+}
+catch (e) { } }
 /* PARTICLES */
-
-function makeParticles(){
- const root=$("particles");
- for(let i=0;i<14;i++){
-  const p=document.createElement("i");
-  p.className="particle";
-  p.style.left=Math.random()*100+"%";
-  p.style.animationDuration=(8+Math.random()*14)+"s";
-  p.style.animationDelay=(-Math.random()*18)+"s";
-  p.style.opacity=.2+Math.random()*.7;
-  root.appendChild(p);
- }
+function makeParticles() {
+    var root = $("particles");
+    for (var i = 0; i < 14; i++) {
+        var p = document.createElement("i");
+        p.className = "particle";
+        p.style.left = Math.random() * 100 + "%";
+        p.style.animationDuration = (8 + Math.random() * 14) + "s";
+        p.style.animationDelay = (-Math.random() * 18) + "s";
+        p.style.opacity = .2 + Math.random() * .7;
+        root.appendChild(p);
+    }
 }
 makeParticles();
-
 /* SOUND EFFECTS */
-
-function sound(type){
- if(muted)return;
- try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
- audioCtx=audioCtx||new C();if(audioCtx.state==="suspended"&&audioCtx.resume){var r=audioCtx.resume();if(r&&r.catch)r.catch(function(){});}
- var melodies={click:[440],good:[523,659,784],bad:[260,180],win:[392,523,659,784,1047],intro:[330,440,523,659]};
- var seq=melodies[type]||melodies.click;
- seq.forEach(function(f,i){var t=audioCtx.currentTime+i*.12,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.12,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.start(t);o.stop(t+.2);});
- }catch(e){}
+function sound(type) {
+    if (muted)
+        return;
+    try {
+        var C = window.AudioContext || window.webkitAudioContext;
+        if (!C)
+            return;
+        audioCtx = audioCtx || new C();
+        if (audioCtx.state === "suspended" && audioCtx.resume) {
+            var r = audioCtx.resume();
+            if (r && r.catch)
+                r.catch(function () { });
+        }
+        var melodies = { click: [440], good: [523, 659, 784], bad: [260, 180], win: [392, 523, 659, 784, 1047], intro: [330, 440, 523, 659] };
+        var seq = melodies[type] || melodies.click;
+        seq.forEach(function (f, i) { var t = audioCtx.currentTime + i * .12, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination); g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.12, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + .18); o.start(t); o.stop(t + .2); });
+    }
+    catch (e) { }
 }
 /* TOAST */
-
-function toast(message){
- $("toast").textContent=message;
- $("toast").classList.add("show");
-
- clearTimeout(toastTimeout);
- toastTimeout=setTimeout(()=>{
-  $("toast").classList.remove("show");
- },2300);
+function toast(message) {
+    $("toast").textContent = message;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(function () {
+        $("toast").classList.remove("show");
+    }, 2300);
 }
-
 /* NAVIGATION */
-
-function go(id){
- if(id!=="game"){hideTimer();stopQuestionAudio();}
- if(id==="games")updateMenu();
-
- nodes(".screen").forEach(s=>s.classList.remove("active"));
- $(id).classList.add("active");
- sound("click");
- window.scrollTo(0,0);
+function go(id) {
+    if (id !== "game") {
+        hideTimer();
+        stopQuestionAudio();
+    }
+    if (id === "games")
+        updateMenu();
+    nodes(".screen").forEach(function (s) { return s.classList.remove("active"); });
+    $(id).classList.add("active");
+    sound("click");
+    window.scrollTo(0, 0);
 }
-
-function fullScreen(){
- var d=document,e=d.documentElement, f, target;
- if(d.fullscreenElement||d.webkitFullscreenElement){f=d.exitFullscreen||d.webkitExitFullscreen||d.webkitCancelFullScreen;target=d;}
- else{f=e.requestFullscreen||e.webkitRequestFullscreen||e.webkitRequestFullScreen;target=e;}
- if(!f){toast("To‘liq ekran mavjud emas. Brauzer menyusidan foydalaning.");return;}
- try{var r=f.call(target);if(r&&r.catch)r.catch(function(){toast("To‘liq ekran ochilmadi.");});}catch(e){toast("To‘liq ekran ochilmadi.");}
+function fullScreen() {
+    var d = document, e = d.documentElement, f, target;
+    if (d.fullscreenElement || d.webkitFullscreenElement) {
+        f = d.exitFullscreen || d.webkitExitFullscreen || d.webkitCancelFullScreen;
+        target = d;
+    }
+    else {
+        f = e.requestFullscreen || e.webkitRequestFullscreen || e.webkitRequestFullScreen;
+        target = e;
+    }
+    if (!f) {
+        toast("To‘liq ekran mavjud emas. Brauzer menyusidan foydalaning.");
+        return;
+    }
+    try {
+        var r = f.call(target);
+        if (r && r.catch)
+            r.catch(function () { toast("To‘liq ekran ochilmadi."); });
+    }
+    catch (e) {
+        toast("To‘liq ekran ochilmadi.");
+    }
 }
-
 /* JONLI SCOREBOARD */
-
-function updateLiveScoreboard(){
- $("liveName1").textContent=teams[0].name;
- $("liveName2").textContent=teams[1].name;
-
- $("liveScore1").textContent=teams[0].score;
- $("liveScore2").textContent=teams[1].score;
-
- $("liveTurn").textContent=teams[active].name+" NAVBATI";
-
- $("liveTeam0").classList.toggle("active-team",active===0);
- $("liveTeam1").classList.toggle("active-team",active===1);
+function updateLiveScoreboard() {
+    $("liveName1").textContent = teams[0].name;
+    $("liveName2").textContent = teams[1].name;
+    $("liveScore1").textContent = teams[0].score;
+    $("liveScore2").textContent = teams[1].score;
+    $("liveTurn").textContent = teams[active].name + " NAVBATI";
+    $("liveTeam0").classList.toggle("active-team", active === 0);
+    $("liveTeam1").classList.toggle("active-team", active === 1);
 }
-
-function animateScore(teamIndex){
- const scoreElement=$(teamIndex===0?"liveScore1":"liveScore2");
-
- if(!scoreElement)return;
-
- scoreElement.classList.remove("bump");
- void scoreElement.offsetWidth;
- scoreElement.classList.add("bump");
+function animateScore(teamIndex) {
+    var scoreElement = $(teamIndex === 0 ? "liveScore1" : "liveScore2");
+    if (!scoreElement)
+        return;
+    scoreElement.classList.remove("bump");
+    void scoreElement.offsetWidth;
+    scoreElement.classList.add("bump");
 }
-
 /* SCORES */
-
-function updateScores(){
- $("score1").textContent=teams[0].score;
- $("score2").textContent=teams[1].score;
-
- updateLiveScoreboard();
+function updateScores() {
+    $("score1").textContent = teams[0].score;
+    $("score2").textContent = teams[1].score;
+    updateLiveScoreboard();
 }
-
-function addPoints(amount){
- teams[active].score+=amount;
- updateScores();
- animateScore(active);
+function addPoints(amount) {
+    teams[active].score += amount;
+    updateScores();
+    animateScore(active);
 }
-
-function switchTeam(){
- active=1-active;
- $("turnLabel").textContent=teams[active].name+" NAVBATI";
- updateLiveScoreboard();
+function switchTeam() {
+    active = 1 - active;
+    $("turnLabel").textContent = teams[active].name + " NAVBATI";
+    updateLiveScoreboard();
 }
-
 /* START */
-
-function startGames(){
- if(!saveTimerSettings(true))return;
- teams[0].name=$("name1").value.trim()||"1-JAMOA";
- teams[1].name=$("name2").value.trim()||"2-JAMOA";
-
- if(!started){teams[0].score=0;teams[1].score=0;active=0;started=true;}
-
- updateScores();
-
- $("gameTeamText").textContent=teams[0].name+" birinchi bo‘lib boshlaydi.";
-
- // Bellashuv boshlanishida musiqa yoqiladi
- playStartMusic();
-
- go("games");
+function startGames() {
+    if (!saveTimerSettings(true))
+        return;
+    teams[0].name = $("name1").value.trim() || "1-JAMOA";
+    teams[1].name = $("name2").value.trim() || "2-JAMOA";
+    if (!started) {
+        teams[0].score = 0;
+        teams[1].score = 0;
+        active = 0;
+        started = true;
+    }
+    updateScores();
+    $("gameTeamText").textContent = teams[0].name + " birinchi bo‘lib boshlaydi.";
+    // Bellashuv boshlanishida musiqa yoqiladi
+    playStartMusic();
+    go("games");
 }
-
 /* SAVOLLAR */
-
-const questions={
- quiz:[
-  {
-   q:"Chol nima sababdan daryo bo‘yiga tez-tez borishni odat qilgan?",
-   a:["Yoshligini eslash va xayol surish uchun.","Baliq ovlash uchun.","Do‘stlari bilan uchrashish uchun.","Dehqonchilik ishlarini kuzatish uchun"],
-   c:0
-  },
-  {
-   q:"Hamidulloning oilasidagi kelishmovchilikning boshlanishiga nima sabab bo‘lgan?",
-   a:["Er-xotin o‘rtasidagi moddiy muammo.","Qo‘shnining tovug‘i ekinlarni payhon qilishi.","Farzandlar tarbiyasi borasidagi tortishuv.","Ishdagi muvaffaqiyatsizlik."],
-   c:1
-  },
-  {
-   q:"Ota jurnalist o‘g‘liga qanday muhim hayotiy saboq beradi?",
-   a:["Har qanday vaziyatda rahbarlarni maqtash kerak.","Yozgan fikriga ishonmasa, uni yozmasligi kerak.","Ko‘proq maqola yozish insonni ulug‘laydi.","Mashhurlik haqiqatdan muhimroq."],
-   c:1
-  },
-  {
-   q:"Ota nima uchun farzandlarini bir dasturxon atrofida to‘plashni istaydi?",
-   a:["Ulardan moddiy yordam olish uchun.","Oilaviy muammolarni muhokama qilish uchun.","Farzandlari bilan birga bo‘lib, sog‘inchini bosish uchun.","Ularga yangi vazifalar topshirish uchun."],
-   c:2
-  },
-  {
-   q:"Hikoya yakunida otaning qahramonligi qanday namoyon bo‘ladi?",
-   a:["O‘z boyligini boshqalarga ulashadi.","Cho‘kayotgan bolani qutqarish uchun o‘zini suvga tashlaydi.","Daryoning narigi sohiliga suzib o‘tadi.","Bolalarni ko‘prikdan qaytaradi."],
-   c:1
-  }
- ],
-
- who:[
-  {
-   q:"Otasi tomonidan «Chaman qizim» deb erkalatiladigan qahramon kim?",
-   a:["Hamidulloning xotini.","Kenja kelin.","Gulira’no.","Cholning kampiri."],
-   c:2
-  },
-  {
-   q:"Oiladagi farzandlardan qaysi biri xo‘jalikda rais bo‘lib ishlaydi?",
-   a:["To‘ng‘ich o‘g‘il.","Jurnalist o‘g‘il.","Hamidullo.","Kenja o‘g‘il."],
-   c:0
-  },
-  {
-   q:"Toshkentda yashaydigan va vazir lavozimida ishlaydigan qahramon kim?",
-   a:["Ikkinchi o‘g‘il.","To‘ng‘ich o‘g‘il.","Jurnalist o‘g‘il.","Jo‘ravoy."],
-   c:0
-  },
-  {
-   q:"Otasining xizmatini qilib, mashinada uni olib yuradigan va hazilkashligi bilan ajralib turadigan kim?",
-   a:["Hamidullo.","Kenja o‘g‘il.","Jurnalist o‘g‘il.","Rais o‘g‘il."],
-   c:1
-  },
-  {
-   q:"Hikoya yakunida bolani qutqarayotgan otaning oshnasi — vazirning sinfdoshi kim edi?",
-   a:["Hamidullo.","Jo‘ravoy.","Kenja o‘g‘il.","Jurnalist o‘g‘il."],
-   c:1
-  }
- ],
-
- truth:[
-  {q:"Cholning yetti o‘g‘li va bir qizi bor.",a:["ROST","YOLG‘ON"],c:0},
-  {q:"Hamidullo xotiniga qo‘l ko‘targanini ota ma'qullaydi.",a:["ROST","YOLG‘ON"],c:1},
-  {q:"Hikoyada jurnalist o‘g‘il o‘z yozgan fikrlariga doimo ishonishi kerakligi ta'kidlanadi.",a:["ROST","YOLG‘ON"],c:0},
-  {q:"Ota farzandlarining bir-biriga yaqin va ahil bo‘lishini oilaning mustahkamligi deb biladi.",a:["ROST","YOLG‘ON"],c:0},
-  {q:"Hikoya yakunida chol bolani qutqarishga muvaffaq bo‘ladi va o‘zi ham sog‘-salomat qirg‘oqqa chiqadi.",a:["ROST","YOLG‘ON"],c:1}
- ],
-
- fast:[
-  {
-   q:"Chol daryo bo‘yiga borganda odatda nima qiladi?",
-   a:["Tasbeh o‘girib, oqar suvga tikilib xayol suradi.","Kitob o‘qiydi.","Baliq ovlaydi.","Bolalar bilan suhbatlashadi."],
-   c:0
-  },
-  {
-   q:"Kenja o‘g‘il otasini qanday hazilomuz nom bilan ataydi?",
-   a:["Vazir.","Janob direktor.","Prezident.","Boshliq."],
-   c:2
-  },
-  {
-   q:"Ota jurnalist o‘g‘lining qaysi xususiyatini tanqid qiladi?",
-   a:["Kam maqola yozishini.","O‘ylagan fikri bilan yozgan fikri bir-biriga mos kelmasligini.","Ko‘p sayohat qilishini.","Oilasiga vaqt ajratmasligini."],
-   c:1
-  },
-  {
-   q:"Ota bolalariga niyat haqida qanday fikr bildiradi?",
-   a:["Inson avvalo niyatini to‘g‘ri qilishi kerak.","Faqat boylikni maqsad qilish kerak.","Boshqalarning fikriga qarab yashash kerak.","Rejasiz yashash yaxshiroq."],
-   c:0
-  },
-  {
-   q:"Hikoya oxirida cholning do‘ppisi qayerda ko‘rinadi?",
-   a:["Daryo oqimida uzoqlashib borayotgan holda.","Ko‘prik ustida.","Qirg‘oqdagi daraxt tagida.","Bolaning qo‘lida."],
-   c:0
-  }
- ]
+var questions = {
+    quiz: [
+        {
+            q: "Chol nima sababdan daryo bo‘yiga tez-tez borishni odat qilgan?",
+            a: ["Yoshligini eslash va xayol surish uchun.", "Baliq ovlash uchun.", "Do‘stlari bilan uchrashish uchun.", "Dehqonchilik ishlarini kuzatish uchun"],
+            c: 0
+        },
+        {
+            q: "Hamidulloning oilasidagi kelishmovchilikning boshlanishiga nima sabab bo‘lgan?",
+            a: ["Er-xotin o‘rtasidagi moddiy muammo.", "Qo‘shnining tovug‘i ekinlarni payhon qilishi.", "Farzandlar tarbiyasi borasidagi tortishuv.", "Ishdagi muvaffaqiyatsizlik."],
+            c: 1
+        },
+        {
+            q: "Ota jurnalist o‘g‘liga qanday muhim hayotiy saboq beradi?",
+            a: ["Har qanday vaziyatda rahbarlarni maqtash kerak.", "Yozgan fikriga ishonmasa, uni yozmasligi kerak.", "Ko‘proq maqola yozish insonni ulug‘laydi.", "Mashhurlik haqiqatdan muhimroq."],
+            c: 1
+        },
+        {
+            q: "Ota nima uchun farzandlarini bir dasturxon atrofida to‘plashni istaydi?",
+            a: ["Ulardan moddiy yordam olish uchun.", "Oilaviy muammolarni muhokama qilish uchun.", "Farzandlari bilan birga bo‘lib, sog‘inchini bosish uchun.", "Ularga yangi vazifalar topshirish uchun."],
+            c: 2
+        },
+        {
+            q: "Hikoya yakunida otaning qahramonligi qanday namoyon bo‘ladi?",
+            a: ["O‘z boyligini boshqalarga ulashadi.", "Cho‘kayotgan bolani qutqarish uchun o‘zini suvga tashlaydi.", "Daryoning narigi sohiliga suzib o‘tadi.", "Bolalarni ko‘prikdan qaytaradi."],
+            c: 1
+        }
+    ],
+    who: [
+        {
+            q: "Otasi tomonidan «Chaman qizim» deb erkalatiladigan qahramon kim?",
+            a: ["Hamidulloning xotini.", "Kenja kelin.", "Gulira’no.", "Cholning kampiri."],
+            c: 2
+        },
+        {
+            q: "Oiladagi farzandlardan qaysi biri xo‘jalikda rais bo‘lib ishlaydi?",
+            a: ["To‘ng‘ich o‘g‘il.", "Jurnalist o‘g‘il.", "Hamidullo.", "Kenja o‘g‘il."],
+            c: 0
+        },
+        {
+            q: "Toshkentda yashaydigan va vazir lavozimida ishlaydigan qahramon kim?",
+            a: ["Ikkinchi o‘g‘il.", "To‘ng‘ich o‘g‘il.", "Jurnalist o‘g‘il.", "Jo‘ravoy."],
+            c: 0
+        },
+        {
+            q: "Otasining xizmatini qilib, mashinada uni olib yuradigan va hazilkashligi bilan ajralib turadigan kim?",
+            a: ["Hamidullo.", "Kenja o‘g‘il.", "Jurnalist o‘g‘il.", "Rais o‘g‘il."],
+            c: 1
+        },
+        {
+            q: "Hikoya yakunida bolani qutqarayotgan otaning oshnasi — vazirning sinfdoshi kim edi?",
+            a: ["Hamidullo.", "Jo‘ravoy.", "Kenja o‘g‘il.", "Jurnalist o‘g‘il."],
+            c: 1
+        }
+    ],
+    truth: [
+        { q: "Cholning yetti o‘g‘li va bir qizi bor.", a: ["ROST", "YOLG‘ON"], c: 0 },
+        { q: "Hamidullo xotiniga qo‘l ko‘targanini ota ma'qullaydi.", a: ["ROST", "YOLG‘ON"], c: 1 },
+        { q: "Hikoyada jurnalist o‘g‘il o‘z yozgan fikrlariga doimo ishonishi kerakligi ta'kidlanadi.", a: ["ROST", "YOLG‘ON"], c: 0 },
+        { q: "Ota farzandlarining bir-biriga yaqin va ahil bo‘lishini oilaning mustahkamligi deb biladi.", a: ["ROST", "YOLG‘ON"], c: 0 },
+        { q: "Hikoya yakunida chol bolani qutqarishga muvaffaq bo‘ladi va o‘zi ham sog‘-salomat qirg‘oqqa chiqadi.", a: ["ROST", "YOLG‘ON"], c: 1 }
+    ],
+    fast: [
+        {
+            q: "Chol daryo bo‘yiga borganda odatda nima qiladi?",
+            a: ["Tasbeh o‘girib, oqar suvga tikilib xayol suradi.", "Kitob o‘qiydi.", "Baliq ovlaydi.", "Bolalar bilan suhbatlashadi."],
+            c: 0
+        },
+        {
+            q: "Kenja o‘g‘il otasini qanday hazilomuz nom bilan ataydi?",
+            a: ["Vazir.", "Janob direktor.", "Prezident.", "Boshliq."],
+            c: 2
+        },
+        {
+            q: "Ota jurnalist o‘g‘lining qaysi xususiyatini tanqid qiladi?",
+            a: ["Kam maqola yozishini.", "O‘ylagan fikri bilan yozgan fikri bir-biriga mos kelmasligini.", "Ko‘p sayohat qilishini.", "Oilasiga vaqt ajratmasligini."],
+            c: 1
+        },
+        {
+            q: "Ota bolalariga niyat haqida qanday fikr bildiradi?",
+            a: ["Inson avvalo niyatini to‘g‘ri qilishi kerak.", "Faqat boylikni maqsad qilish kerak.", "Boshqalarning fikriga qarab yashash kerak.", "Rejasiz yashash yaxshiroq."],
+            c: 0
+        },
+        {
+            q: "Hikoya oxirida cholning do‘ppisi qayerda ko‘rinadi?",
+            a: ["Daryo oqimida uzoqlashib borayotgan holda.", "Ko‘prik ustida.", "Qirg‘oqdagi daraxt tagida.", "Bolaning qo‘lida."],
+            c: 0
+        }
+    ]
 };
-
-const wrongQuestions=[
- {
-  q:"Cholning xarakteriga mos kelmaydigan xususiyatni toping.",
-  a:["Farzandlariga mehribon.","Hayotiy tajribaga ega.","Oiladagi birlikni qadrlaydi.","Farzandlarining muammolariga befarq."],
-  c:3
- },
- {
-  q:"Hamidulloning xatti-harakatiga noto‘g‘ri baho berilgan fikrni aniqlang.",
-  a:["U qo‘shnilar bilan tinch munosabatda bo‘lishni istaydi.","Xotiniga nisbatan noto‘g‘ri munosabatda bo‘ladi.","Otasining tanbehini qabul qiladi.","Otasi uning xotiniga qo‘l ko‘tarishini ma'qullaydi."],
-  c:3
- },
- {
-  q:"Hikoyadagi jurnalist o‘g‘ilga tegishli bo‘lmagan ma'lumotni toping.",
-  a:["Gazetada ishlaydi.","Uning kasbi so‘z va axborot bilan bog‘liq.","Otasi uning yozganlari va amallari bir-biriga mos bo‘lishini istaydi.","U vazir lavozimida ishlaydi."],
-  c:3
- },
- {
-  q:"Asarning asosiy g‘oyasiga zid bo‘lgan xulosani toping.",
-  a:["Oiladagi birlik insonlarni birlashtiradi.","Mehr-oqibat insoniylikning muhim belgisidir.","Inson faqat o‘z manfaatini o‘ylab yashashi kerak.","O‘zaro hurmat oilaning mustahkamligini ta'minlaydi."],
-  c:2
- },
- {
-  q:"Hikoyaning yakuniy voqeasiga mos kelmaydigan ma'lumotni aniqlang.",
-  a:["Chol daryo bo‘yida o‘tirganida suvda bolani ko‘rib qoladi.","U bolani qutqarish uchun suvga tushadi.","Bolani qirg‘oqqa olib chiqishga muvaffaq bo‘ladi.","Bolani qutqarib, o‘zi ham bemalol qirg‘oqqa chiqadi."],
-  c:3
- },
- {
-  q:"Quyidagi xulosalardan qaysi biri asarning mazmuniga zid?",
-  a:["Hayotiy tajriba inson uchun muhim saboqdir.","Oila birdamligi katta qadriyatdir.","Mehr va yordam insonni ulug‘laydi.","Insonning qadrini faqat moddiy boyligi belgilaydi."],
-  c:3
- }
+var wrongQuestions = [
+    {
+        q: "Cholning xarakteriga mos kelmaydigan xususiyatni toping.",
+        a: ["Farzandlariga mehribon.", "Hayotiy tajribaga ega.", "Oiladagi birlikni qadrlaydi.", "Farzandlarining muammolariga befarq."],
+        c: 3
+    },
+    {
+        q: "Hamidulloning xatti-harakatiga noto‘g‘ri baho berilgan fikrni aniqlang.",
+        a: ["U qo‘shnilar bilan tinch munosabatda bo‘lishni istaydi.", "Xotiniga nisbatan noto‘g‘ri munosabatda bo‘ladi.", "Otasining tanbehini qabul qiladi.", "Otasi uning xotiniga qo‘l ko‘tarishini ma'qullaydi."],
+        c: 3
+    },
+    {
+        q: "Hikoyadagi jurnalist o‘g‘ilga tegishli bo‘lmagan ma'lumotni toping.",
+        a: ["Gazetada ishlaydi.", "Uning kasbi so‘z va axborot bilan bog‘liq.", "Otasi uning yozganlari va amallari bir-biriga mos bo‘lishini istaydi.", "U vazir lavozimida ishlaydi."],
+        c: 3
+    },
+    {
+        q: "Asarning asosiy g‘oyasiga zid bo‘lgan xulosani toping.",
+        a: ["Oiladagi birlik insonlarni birlashtiradi.", "Mehr-oqibat insoniylikning muhim belgisidir.", "Inson faqat o‘z manfaatini o‘ylab yashashi kerak.", "O‘zaro hurmat oilaning mustahkamligini ta'minlaydi."],
+        c: 2
+    },
+    {
+        q: "Hikoyaning yakuniy voqeasiga mos kelmaydigan ma'lumotni aniqlang.",
+        a: ["Chol daryo bo‘yida o‘tirganida suvda bolani ko‘rib qoladi.", "U bolani qutqarish uchun suvga tushadi.", "Bolani qirg‘oqqa olib chiqishga muvaffaq bo‘ladi.", "Bolani qutqarib, o‘zi ham bemalol qirg‘oqqa chiqadi."],
+        c: 3
+    },
+    {
+        q: "Quyidagi xulosalardan qaysi biri asarning mazmuniga zid?",
+        a: ["Hayotiy tajriba inson uchun muhim saboqdir.", "Oila birdamligi katta qadriyatdir.", "Mehr va yordam insonni ulug‘laydi.", "Insonning qadrini faqat moddiy boyligi belgilaydi."],
+        c: 3
+    }
 ];
-
-const chestQuestions=[
- {
-  q:"Nima uchun hikoyada ota obrazi asarning markaziy qahramoni sifatida tasvirlangan?",
-  a:"Chunki ota oilaning birligi, farzandlar tarbiyasi va insoniy qadriyatlar haqida qayg‘uradi. Uning nasihatlari asarning asosiy g‘oyasini ochishga xizmat qiladi."
- },
- {
-  q:"Hamidullo voqeasini tahlil qiling. Bu vaziyatda qanday axloqiy xatoga yo‘l qo‘yilgan?",
-  a:"Hamidullo oilaviy kelishmovchilikni to‘g‘ri yo‘l bilan hal qilish o‘rniga noto‘g‘ri munosabatda bo‘ladi. Muammolarni hurmat, sabr va muloqot orqali hal qilish kerak."
- },
- {
-  q:"Jurnalist o‘g‘ilga berilgan nasihatni bugungi axborot asri bilan bog‘lab tushuntiring.",
-  a:"Bugungi kunda noto‘g‘ri axborot tez tarqalishi mumkin. Shuning uchun jurnalist ma’lumotni tekshirishi, haqiqatga asoslanishi va o‘z so‘zi uchun javobgar bo‘lishi kerak."
- },
- {
-  q:"«O‘zbekning birligi, kuchi oilada» degan fikrni hayotiy misol bilan izohlang.",
-  a:"Oila a’zolari bir-birini qo‘llab-quvvatlasa, qiyinchiliklarni birgalikda yengadi. O‘zaro hurmat va ishonch oilani mustahkamlaydi."
- },
- {
-  q:"Hikoyaning yakunidagi voqea bilan otaning oldingi nasihatlari o‘rtasida qanday bog‘liqlik bor?",
-  a:"Otaning nasihatlari faqat gapda qolmaydi. Yakuniy voqeada uning boshqalarga yordam berishga tayyorligi amalda namoyon bo‘ladi."
- },
- {
-  q:"Sizningcha, hikoyaning «OTA» deb nomlanishi qanday ramziy ma’noga ega?",
-  a:"Ota nomi mehr, tarbiya, hayotiy tajriba, mas’uliyat va oilaviy birlikni ifodalaydi. Asardagi voqealar orqali ota timsolining ahamiyati ochiladi."
- }
+var chestQuestions = [
+    {
+        q: "Nima uchun hikoyada ota obrazi asarning markaziy qahramoni sifatida tasvirlangan?",
+        a: "Chunki ota oilaning birligi, farzandlar tarbiyasi va insoniy qadriyatlar haqida qayg‘uradi. Uning nasihatlari asarning asosiy g‘oyasini ochishga xizmat qiladi."
+    },
+    {
+        q: "Hamidullo voqeasini tahlil qiling. Bu vaziyatda qanday axloqiy xatoga yo‘l qo‘yilgan?",
+        a: "Hamidullo oilaviy kelishmovchilikni to‘g‘ri yo‘l bilan hal qilish o‘rniga noto‘g‘ri munosabatda bo‘ladi. Muammolarni hurmat, sabr va muloqot orqali hal qilish kerak."
+    },
+    {
+        q: "Jurnalist o‘g‘ilga berilgan nasihatni bugungi axborot asri bilan bog‘lab tushuntiring.",
+        a: "Bugungi kunda noto‘g‘ri axborot tez tarqalishi mumkin. Shuning uchun jurnalist ma’lumotni tekshirishi, haqiqatga asoslanishi va o‘z so‘zi uchun javobgar bo‘lishi kerak."
+    },
+    {
+        q: "«O‘zbekning birligi, kuchi oilada» degan fikrni hayotiy misol bilan izohlang.",
+        a: "Oila a’zolari bir-birini qo‘llab-quvvatlasa, qiyinchiliklarni birgalikda yengadi. O‘zaro hurmat va ishonch oilani mustahkamlaydi."
+    },
+    {
+        q: "Hikoyaning yakunidagi voqea bilan otaning oldingi nasihatlari o‘rtasida qanday bog‘liqlik bor?",
+        a: "Otaning nasihatlari faqat gapda qolmaydi. Yakuniy voqeada uning boshqalarga yordam berishga tayyorligi amalda namoyon bo‘ladi."
+    },
+    {
+        q: "Sizningcha, hikoyaning «OTA» deb nomlanishi qanday ramziy ma’noga ega?",
+        a: "Ota nomi mehr, tarbiya, hayotiy tajriba, mas’uliyat va oilaviy birlikni ifodalaydi. Asardagi voqealar orqali ota timsolining ahamiyati ochiladi."
+    }
 ];
-
 /* O‘YINNI BOSHLASH */
-
-function startGame(type){
- if(completed[type]){toast("Bu bo‘lim yakunlangan.");return;}
- stopAllMusic();
- roundSnapshot={scores:[teams[0].score,teams[1].score],active:active};
- stopQuestionAudio();
- hideTimer();
-
- gameType=type;
- index=0;
- answered=false;
-
- chestDone=0;
- chestCurrent=-1;
- chestUsed=new Set();
- chestJudged=false;
-
- const titles={
-  quiz:"BILIMLAR BELLASHUVI",
-  who:"KIM HAQIDA?",
-  truth:"ROST YOKI YOLG‘ON",
-  fast:"TEZKOR SAVOLLAR",
-  chest:"SIRLI SANDIQ",
-  wrong:"QAYSI BIRI XATO BERILGAN?"
- };
-
- $("gameName").textContent=titles[type];
- $("turnLabel").textContent=teams[active].name+" NAVBATI";
- $("pointsLabel").textContent=type==="chest"?"+15 BALL":"+10 BALL";
-
- updateLiveScoreboard();
- go("game");
-
- if(type==="chest"){
-  prepareChestDeck();
-  renderChest();
- }else if(type==="wrong"){
-  gameQuestions=wrongQuestions;
-  renderQuestion();
- }else{
-  gameQuestions=questions[type];
-  renderQuestion();
- }
+function startGame(type) {
+    if (completed[type]) {
+        toast("Bu bo‘lim yakunlangan.");
+        return;
+    }
+    stopAllMusic();
+    roundSnapshot = { scores: [teams[0].score, teams[1].score], active: active };
+    stopQuestionAudio();
+    hideTimer();
+    gameType = type;
+    index = 0;
+    answered = false;
+    chestDone = 0;
+    chestCurrent = -1;
+    chestUsed = new LegacySet();
+    chestJudged = false;
+    var titles = {
+        quiz: "BILIMLAR BELLASHUVI",
+        who: "KIM HAQIDA?",
+        truth: "ROST YOKI YOLG‘ON",
+        fast: "TEZKOR SAVOLLAR",
+        chest: "SIRLI SANDIQ",
+        wrong: "QAYSI BIRI XATO BERILGAN?"
+    };
+    $("gameName").textContent = titles[type];
+    $("turnLabel").textContent = teams[active].name + " NAVBATI";
+    $("pointsLabel").textContent = type === "chest" ? "+15 BALL" : "+10 BALL";
+    updateLiveScoreboard();
+    go("game");
+    if (type === "chest") {
+        prepareChestDeck();
+        renderChest();
+    }
+    else if (type === "wrong") {
+        gameQuestions = wrongQuestions;
+        renderQuestion();
+    }
+    else {
+        gameQuestions = questions[type];
+        renderQuestion();
+    }
 }
-
 /* SAVOLNI CHIQARISH */
-
-function renderQuestion(){
- const q=gameQuestions[index];
-
- if(!q){
-  finishGame();
-  return;
- }
-
- stopQuestionAudio();
- hideTimer();
- answered=false;
-
- $("progressBar").style.width=(index/gameQuestions.length*100)+"%";
-
- $("gameContent").innerHTML=`
- <div class="question-box">
-  <div class="question-count">SAVOL ${index+1} / ${gameQuestions.length}</div>
-
-  <div class="timer-display" id="timerDisplay">
-   <div class="timer-circle" id="timerCircle">
-    <div class="timer-number" id="timerNumber">0</div>
-    <div class="timer-caption">SONIYA</div>
-   </div>
-  </div>
-
-  <h2>${q.q}</h2>
-
-  <button class="secondary" onclick="playQuestionAudio()" style="margin-bottom:25px;font-weight:900;border-color:#67b6ff88">
-   🔊 SAVOLNI ESHITISH
-  </button>
-
-  <div class="answers">
-   ${q.a.map((a,i)=>`
-    <button class="answer" onclick="chooseAnswer(${i})">
-     ${String.fromCharCode(65+i)}. ${a}
-    </button>
-   `).join("")}
-  </div>
-
-  <div class="feedback" id="feedback"></div>
-  <div class="next-row">
-   <button class="primary next-btn" id="nextBtn" onclick="nextQuestion()">DAVOM ETISH →</button>
-  </div>
- </div>`;
-
- startTimer(timeUpForQuestion);
+function renderQuestion() {
+    var q = gameQuestions[index];
+    if (!q) {
+        finishGame();
+        return;
+    }
+    stopQuestionAudio();
+    hideTimer();
+    answered = false;
+    $("progressBar").style.width = (index / gameQuestions.length * 100) + "%";
+    $("gameContent").innerHTML = "\n <div class=\"question-box\">\n  <div class=\"question-count\">SAVOL ".concat(index + 1, " / ").concat(gameQuestions.length, "</div>\n\n  <div class=\"timer-display\" id=\"timerDisplay\">\n   <div class=\"timer-circle\" id=\"timerCircle\">\n    <div class=\"timer-number\" id=\"timerNumber\">0</div>\n    <div class=\"timer-caption\">SONIYA</div>\n   </div>\n  </div>\n\n  <h2>").concat(q.q, "</h2>\n\n  <button class=\"secondary\" onclick=\"playQuestionAudio()\" style=\"margin-bottom:25px;font-weight:900;border-color:#67b6ff88\">\n   \uD83D\uDD0A SAVOLNI ESHITISH\n  </button>\n\n  <div class=\"answers\">\n   ").concat(q.a.map(function (a, i) { return "\n    <button class=\"answer\" onclick=\"chooseAnswer(".concat(i, ")\">\n     ").concat(String.fromCharCode(65 + i), ". ").concat(a, "\n    </button>\n   "); }).join(""), "\n  </div>\n\n  <div class=\"feedback\" id=\"feedback\"></div>\n  <div class=\"next-row\">\n   <button class=\"primary next-btn\" id=\"nextBtn\" onclick=\"nextQuestion()\">DAVOM ETISH \u2192</button>\n  </div>\n </div>");
+    startTimer(timeUpForQuestion);
 }
-
 /* SAVOL VAQTI TUGASHI */
-
-function timeUpForQuestion(){
- if(answered)return;
-
- answered=true;
- stopQuestionAudio();
-
- const q=gameQuestions[index];
- const buttons=nodes(".answer");
-
- buttons.forEach((b,i)=>{
-  b.disabled=true;
-  if(i===q.c)b.classList.add("correct");
- });
-
- sound("bad");
-
- $("feedback").textContent="VAQT TUGADI! JAVOB BERILMADI.";
- $("feedback").className="feedback bad";
-
- $("nextBtn").classList.add("show");
- toast("Vaqt tugadi! Bu savol noto‘g‘ri hisoblandi.");
+function timeUpForQuestion() {
+    if (answered)
+        return;
+    answered = true;
+    stopQuestionAudio();
+    var q = gameQuestions[index];
+    var buttons = nodes(".answer");
+    buttons.forEach(function (b, i) {
+        b.disabled = true;
+        if (i === q.c)
+            b.classList.add("correct");
+    });
+    sound("bad");
+    $("feedback").textContent = "VAQT TUGADI! JAVOB BERILMADI.";
+    $("feedback").className = "feedback bad";
+    $("nextBtn").classList.add("show");
+    toast("Vaqt tugadi! Bu savol noto‘g‘ri hisoblandi.");
 }
-
 /* JAVOBNI TEKSHIRISH */
-
-function chooseAnswer(choice){
- if(answered)return;
-
- answered=true;
- hideTimer();
-
- const q=gameQuestions[index];
- const buttons=nodes(".answer");
-
- buttons.forEach((b,i)=>{
-  b.disabled=true;
-  if(i===q.c)b.classList.add("correct");
-  if(i===choice&&choice!==q.c)b.classList.add("wrong");
- });
-
- if(choice===q.c){
-  addPoints(10);
-  sound("good");
-  $("feedback").textContent="TO‘G‘RI JAVOB! +10 BALL";
-  $("feedback").className="feedback good";
- }else{
-  sound("bad");
-  $("feedback").textContent="NOTO‘G‘RI. TO‘G‘RI JAVOB: "+q.a[q.c];
-  $("feedback").className="feedback bad";
- }
-
- $("nextBtn").classList.add("show");
+function chooseAnswer(choice) {
+    if (answered)
+        return;
+    answered = true;
+    hideTimer();
+    var q = gameQuestions[index];
+    var buttons = nodes(".answer");
+    buttons.forEach(function (b, i) {
+        b.disabled = true;
+        if (i === q.c)
+            b.classList.add("correct");
+        if (i === choice && choice !== q.c)
+            b.classList.add("wrong");
+    });
+    if (choice === q.c) {
+        addPoints(10);
+        sound("good");
+        $("feedback").textContent = "TO‘G‘RI JAVOB! +10 BALL";
+        $("feedback").className = "feedback good";
+    }
+    else {
+        sound("bad");
+        $("feedback").textContent = "NOTO‘G‘RI. TO‘G‘RI JAVOB: " + q.a[q.c];
+        $("feedback").className = "feedback bad";
+    }
+    $("nextBtn").classList.add("show");
 }
-
 /* KEYINGI SAVOL */
-
-function nextQuestion(){
- if(!answered)return;
-
- stopQuestionAudio();
- hideTimer();
-
- if(index+1<gameQuestions.length){
-  index++;
-  switchTeam();
-  renderQuestion();
- }else{
-  finishGame();
- }
+function nextQuestion() {
+    if (!answered)
+        return;
+    stopQuestionAudio();
+    hideTimer();
+    if (index + 1 < gameQuestions.length) {
+        index++;
+        switchTeam();
+        renderQuestion();
+    }
+    else {
+        finishGame();
+    }
 }
-
 /* O‘YIN YAKUNI */
-
-function finishGame(){
- if(completed[gameType])return;
- completed[gameType]=true;
- switchTeam();
- roundSnapshot=null;
- stopQuestionAudio();
- hideTimer();
-
- $("progressBar").style.width="100%";
-
- $("gameContent").innerHTML=`
- <div class="question-box">
-  <div class="eyebrow">O‘yin yakunlandi</div>
-  <h2>Ajoyib bellashuv!</h2>
-  <p style="color:var(--muted)">Keyingi o‘yinda ham omad tilaymiz.</p>
-  <button class="primary" onclick="go('games')">O‘YINLARGA QAYTISH</button>
- </div>`;
-
- sound("win");
+function finishGame() {
+    if (completed[gameType])
+        return;
+    completed[gameType] = true;
+    switchTeam();
+    roundSnapshot = null;
+    stopQuestionAudio();
+    hideTimer();
+    $("progressBar").style.width = "100%";
+    $("gameContent").innerHTML = "\n <div class=\"question-box\">\n  <div class=\"eyebrow\">O\u2018yin yakunlandi</div>\n  <h2>Ajoyib bellashuv!</h2>\n  <p style=\"color:var(--muted)\">Keyingi o\u2018yinda ham omad tilaymiz.</p>\n  <button class=\"primary\" onclick=\"go('games')\">O\u2018YINLARGA QAYTISH</button>\n </div>";
+    sound("win");
 }
-
 /* SIRLI SANDIQ — 8 TA TASODIFIY SANDIQ */
-
-function prepareChestDeck(){
- chestDeck=chestQuestions.map((item,i)=>({
-   type:"question",
-   question:item,
-   originalIndex:i
-  })).concat([
-  {type:"bonus",points:[5,10,15,20][Math.floor(Math.random()*4)]},
-  {type:"penalty",points:-[5,10,15][Math.floor(Math.random()*3)]}
- ]);
-
- for(let i=chestDeck.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));
-  var temp=chestDeck[i];chestDeck[i]=chestDeck[j];chestDeck[j]=temp;
- }
+function prepareChestDeck() {
+    chestDeck = chestQuestions.map(function (item, i) { return ({
+        type: "question",
+        question: item,
+        originalIndex: i
+    }); }).concat([
+        { type: "bonus", points: [5, 10, 15, 20][Math.floor(Math.random() * 4)] },
+        { type: "penalty", points: -[5, 10, 15][Math.floor(Math.random() * 3)] }
+    ]);
+    for (var i = chestDeck.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var temp = chestDeck[i];
+        chestDeck[i] = chestDeck[j];
+        chestDeck[j] = temp;
+    }
 }
-
-function renderChest(){
- stopQuestionAudio();
- hideTimer();
-
- $("progressBar").style.width=(chestDone/8*100)+"%";
-
- $("gameContent").innerHTML=`
- <div class="question-box">
-  <div class="question-count">SIRLI SANDIQ • ${chestDone}/8</div>
-  <h2>Sirli sandiqdan birini tanlang</h2>
-  <p style="color:var(--muted)">
-   Sandiqlarda savol, bonus yoki ball ayiruvchi jarima bo‘lishi mumkin.
-  </p>
-
-  <div class="chest-grid">
-   ${chestDeck.map((item,i)=>`
-    <button class="chest ${chestUsed.has(i)?"opened":""}"
-     id="chest${i}"
-     onclick="openChest(${i})"
-     ${chestUsed.has(i)||chestCurrent!==-1?"disabled":""}>
-     <span class="chest-object">
-      <span class="chest-lid"></span>
-      <span class="chest-base"></span>
-      <span class="chest-lock"></span>
-     </span>
-     <span class="chest-label">
-      ${chestUsed.has(i)?"OCHILGAN":"SANDIQ "+(i+1)}
-     </span>
-    </button>
-   `).join("")}
-  </div>
-
-  <div id="chestTask"></div>
- </div>`;
+function renderChest() {
+    stopQuestionAudio();
+    hideTimer();
+    $("progressBar").style.width = (chestDone / 8 * 100) + "%";
+    $("gameContent").innerHTML = "\n <div class=\"question-box\">\n  <div class=\"question-count\">SIRLI SANDIQ \u2022 ".concat(chestDone, "/8</div>\n  <h2>Sirli sandiqdan birini tanlang</h2>\n  <p style=\"color:var(--muted)\">\n   Sandiqlarda savol, bonus yoki ball ayiruvchi jarima bo\u2018lishi mumkin.\n  </p>\n\n  <div class=\"chest-grid\">\n   ").concat(chestDeck.map(function (item, i) { return "\n    <button class=\"chest ".concat(chestUsed.has(i) ? "opened" : "", "\"\n     id=\"chest").concat(i, "\"\n     onclick=\"openChest(").concat(i, ")\"\n     ").concat(chestUsed.has(i) || chestCurrent !== -1 ? "disabled" : "", ">\n     <span class=\"chest-object\">\n      <span class=\"chest-lid\"></span>\n      <span class=\"chest-base\"></span>\n      <span class=\"chest-lock\"></span>\n     </span>\n     <span class=\"chest-label\">\n      ").concat(chestUsed.has(i) ? "OCHILGAN" : "SANDIQ " + (i + 1), "\n     </span>\n    </button>\n   "); }).join(""), "\n  </div>\n\n  <div id=\"chestTask\"></div>\n </div>");
 }
-
-function openChest(i){
- if(i<0||i>=chestDeck.length)return;
- if(chestUsed.has(i)){
-  toast("Bu sandiq avval ochilgan!");
-  return;
- }
-
- if(chestCurrent!==-1){
-  toast("Avval tanlangan sandiqni baholang!");
-  return;
- }
-
- if(chestDone>=8){
-  toast("Barcha sandiqlar ochib bo‘lingan!");
-  return;
- }
-
- chestCurrent=i;
- chestJudged=false;
-
- nodes(".chest").forEach(btn=>{
-  btn.disabled=true;
- });
-
- const selectedChest=$("chest"+i);
- selectedChest.classList.add("opened");
-
- const item=chestDeck[i];
-
- if(item.type==="bonus"||item.type==="penalty"){
-  chestUsed.add(i);
-  chestJudged=true;
-  chestDone++;
-
-  addPoints(item.points);
-  sound(item.type==="bonus"?"win":"bad");
-
-  $("progressBar").style.width=(chestDone/8*100)+"%";
-  const isBonus=item.type==="bonus";
-  const amount=Math.abs(item.points);
-
-  $("chestTask").innerHTML=`
-   <div class="chest-question">
-    <div class="question-count">${isBonus?"BONUS SANDIQ":"JARIMA SANDIQ"}</div>
-    <h3 style="color:${isBonus?"var(--green)":"var(--red)"}">${isBonus?"OMAD!":"AFSUS!"}</h3>
-    <p style="font-size:19px;color:var(--muted)">${isBonus?"Bonus sandiqdan ball yutdingiz!":"Jarima sandiqdan ball ayrildi."}</p>
-    <div style="
-     font-size:clamp(45px,9vw,70px);
-     font-weight:900;
-     color:${isBonus?"var(--gold)":"var(--red)"};
-     text-shadow:0 0 25px #efc77e77;
-     margin:20px 0">
-     ${item.points>0?"+":""}${item.points} BALL
-    </div>
-   </div>
-   <div class="teacher-panel">
-    <h3>${isBonus?"BONUS QO‘SHILDI":"BALL AYIRILDI"}</h3>
-    <p style="color:${isBonus?"var(--green)":"var(--red)"};font-weight:900">
-     ${escapeHTML(teams[active].name)} jamoasining hisobi ${item.points>0?"+"+amount:"−"+amount} ballga o‘zgardi.
-    </p>
-    <button class="primary" style="margin-top:18px" onclick="nextChest()">
-     ${chestDone>=8?"O‘YINNI YAKUNLASH":"KEYINGI SANDIQ →"}
-    </button>
-   </div>`;
-  return;
- }
-
- const c=item.question;
-
- $("chestTask").innerHTML=`
-  <div class="chest-question">
-   <div class="question-count">SANDIQ ${i+1} • TOPSHIRIQ</div>
-   <div class="timer-display" id="timerDisplay">
-    <div class="timer-circle" id="timerCircle">
-     <div class="timer-number" id="timerNumber">0</div>
-     <div class="timer-caption">SONIYA</div>
-    </div>
-   </div>
-   <h3>${c.q}</h3>
-   <p style="color:var(--muted)">
-    O‘quvchi javobini tinglang. So‘ng ustoz baholaydi.
-   </p>
-   <details style="margin-top:15px;text-align:left">
-    <summary style="color:var(--gold);cursor:pointer">Ustoz uchun javob namunasi</summary>
-    <p style="color:#d7e1ef;line-height:1.7">${c.a}</p>
-   </details>
-  </div>
-  <div class="teacher-panel">
-   <h3>USTOZ BAHOLASHI</h3>
-   <p style="color:var(--muted);font-size:13px">
-    O‘quvchi javobini eshitgach, mos tugmani tanlang.
-   </p>
-   <div class="judge-buttons">
-    <button class="judge correct" onclick="judgeChest(true)">✓ TO‘G‘RI — 15 BALL</button>
-    <button class="judge incorrect" onclick="judgeChest(false)">✕ NOTO‘G‘RI — 0 BALL</button>
-   </div>
-  </div>`;
-
- startTimer(timeUpForChest);
- sound("click");
+function openChest(i) {
+    if (i < 0 || i >= chestDeck.length)
+        return;
+    if (chestUsed.has(i)) {
+        toast("Bu sandiq avval ochilgan!");
+        return;
+    }
+    if (chestCurrent !== -1) {
+        toast("Avval tanlangan sandiqni baholang!");
+        return;
+    }
+    if (chestDone >= 8) {
+        toast("Barcha sandiqlar ochib bo‘lingan!");
+        return;
+    }
+    chestCurrent = i;
+    chestJudged = false;
+    nodes(".chest").forEach(function (btn) {
+        btn.disabled = true;
+    });
+    var selectedChest = $("chest" + i);
+    selectedChest.classList.add("opened");
+    var item = chestDeck[i];
+    if (item.type === "bonus" || item.type === "penalty") {
+        chestUsed.add(i);
+        chestJudged = true;
+        chestDone++;
+        addPoints(item.points);
+        sound(item.type === "bonus" ? "win" : "bad");
+        $("progressBar").style.width = (chestDone / 8 * 100) + "%";
+        var isBonus = item.type === "bonus";
+        var amount = Math.abs(item.points);
+        $("chestTask").innerHTML = "\n   <div class=\"chest-question\">\n    <div class=\"question-count\">".concat(isBonus ? "BONUS SANDIQ" : "JARIMA SANDIQ", "</div>\n    <h3 style=\"color:").concat(isBonus ? "var(--green)" : "var(--red)", "\">").concat(isBonus ? "OMAD!" : "AFSUS!", "</h3>\n    <p style=\"font-size:19px;color:var(--muted)\">").concat(isBonus ? "Bonus sandiqdan ball yutdingiz!" : "Jarima sandiqdan ball ayrildi.", "</p>\n    <div style=\"\n     font-size:clamp(45px,9vw,70px);\n     font-weight:900;\n     color:").concat(isBonus ? "var(--gold)" : "var(--red)", ";\n     text-shadow:0 0 25px #efc77e77;\n     margin:20px 0\">\n     ").concat(item.points > 0 ? "+" : "").concat(item.points, " BALL\n    </div>\n   </div>\n   <div class=\"teacher-panel\">\n    <h3>").concat(isBonus ? "BONUS QO‘SHILDI" : "BALL AYIRILDI", "</h3>\n    <p style=\"color:").concat(isBonus ? "var(--green)" : "var(--red)", ";font-weight:900\">\n     ").concat(escapeHTML(teams[active].name), " jamoasining hisobi ").concat(item.points > 0 ? "+" + amount : "−" + amount, " ballga o\u2018zgardi.\n    </p>\n    <button class=\"primary\" style=\"margin-top:18px\" onclick=\"nextChest()\">\n     ").concat(chestDone >= 8 ? "O‘YINNI YAKUNLASH" : "KEYINGI SANDIQ →", "\n    </button>\n   </div>");
+        return;
+    }
+    var c = item.question;
+    $("chestTask").innerHTML = "\n  <div class=\"chest-question\">\n   <div class=\"question-count\">SANDIQ ".concat(i + 1, " \u2022 TOPSHIRIQ</div>\n   <div class=\"timer-display\" id=\"timerDisplay\">\n    <div class=\"timer-circle\" id=\"timerCircle\">\n     <div class=\"timer-number\" id=\"timerNumber\">0</div>\n     <div class=\"timer-caption\">SONIYA</div>\n    </div>\n   </div>\n   <h3>").concat(c.q, "</h3>\n   <p style=\"color:var(--muted)\">\n    O\u2018quvchi javobini tinglang. So\u2018ng ustoz baholaydi.\n   </p>\n   <details style=\"margin-top:15px;text-align:left\">\n    <summary style=\"color:var(--gold);cursor:pointer\">Ustoz uchun javob namunasi</summary>\n    <p style=\"color:#d7e1ef;line-height:1.7\">").concat(c.a, "</p>\n   </details>\n  </div>\n  <div class=\"teacher-panel\">\n   <h3>USTOZ BAHOLASHI</h3>\n   <p style=\"color:var(--muted);font-size:13px\">\n    O\u2018quvchi javobini eshitgach, mos tugmani tanlang.\n   </p>\n   <div class=\"judge-buttons\">\n    <button class=\"judge correct\" onclick=\"judgeChest(true)\">\u2713 TO\u2018G\u2018RI \u2014 15 BALL</button>\n    <button class=\"judge incorrect\" onclick=\"judgeChest(false)\">\u2715 NOTO\u2018G\u2018RI \u2014 0 BALL</button>\n   </div>\n  </div>");
+    startTimer(timeUpForChest);
+    sound("click");
 }
-
-function timeUpForChest(){
- if(chestCurrent===-1||chestJudged)return;
- toast("Sandiq vaqti tugadi! 0 ball.");
- judgeChest(false,true);
+function timeUpForChest() {
+    if (chestCurrent === -1 || chestJudged)
+        return;
+    toast("Sandiq vaqti tugadi! 0 ball.");
+    judgeChest(false, true);
 }
-
-function judgeChest(correct,expired){
- if(chestCurrent===-1||chestJudged)return;
-
- const panel=document.querySelector(".teacher-panel");
- if(!panel)return;
-
- chestJudged=true;
- hideTimer();
- chestUsed.add(chestCurrent);
-
- nodes("button",panel).forEach(b=>{
-  b.disabled=true;
- });
-
- if(correct){
-  addPoints(15);
-  sound("good");
-  panel.innerHTML+=`
-   <div class="feedback good">TO‘G‘RI! JAMOAGA 15 BALL BERILDI.</div>`;
- }else{
-  sound("bad");
-  panel.innerHTML+=`
-   <div class="feedback bad">${expired?"VAQT TUGADI!":"NOTO‘G‘RI!"} 0 BALL.</div>`;
- }
-
- chestDone++;
- $("progressBar").style.width=(chestDone/8*100)+"%";
-
- const next=document.createElement("button");
- next.className="primary";
- next.style.marginTop="18px";
- next.textContent=chestDone>=8?"O‘YINNI YAKUNLASH":"KEYINGI SANDIQ →";
- next.onclick=nextChest;
- panel.appendChild(next);
+function judgeChest(correct, expired) {
+    if (chestCurrent === -1 || chestJudged)
+        return;
+    var panel = document.querySelector(".teacher-panel");
+    if (!panel)
+        return;
+    chestJudged = true;
+    hideTimer();
+    chestUsed.add(chestCurrent);
+    nodes("button", panel).forEach(function (b) {
+        b.disabled = true;
+    });
+    if (correct) {
+        addPoints(15);
+        sound("good");
+        panel.innerHTML += "\n   <div class=\"feedback good\">TO\u2018G\u2018RI! JAMOAGA 15 BALL BERILDI.</div>";
+    }
+    else {
+        sound("bad");
+        panel.innerHTML += "\n   <div class=\"feedback bad\">".concat(expired ? "VAQT TUGADI!" : "NOTO‘G‘RI!", " 0 BALL.</div>");
+    }
+    chestDone++;
+    $("progressBar").style.width = (chestDone / 8 * 100) + "%";
+    var next = document.createElement("button");
+    next.className = "primary";
+    next.style.marginTop = "18px";
+    next.textContent = chestDone >= 8 ? "O‘YINNI YAKUNLASH" : "KEYINGI SANDIQ →";
+    next.onclick = nextChest;
+    panel.appendChild(next);
 }
-
-function nextChest(){
- if(!chestJudged||chestCurrent===-1)return;
- if(chestDone>=8){
-  chestCurrent=-1;
-  finishGame();
-  return;
- }
-
- chestCurrent=-1;
- chestJudged=false;
- switchTeam();
- renderChest();
+function nextChest() {
+    if (!chestJudged || chestCurrent === -1)
+        return;
+    if (chestDone >= 8) {
+        chestCurrent = -1;
+        finishGame();
+        return;
+    }
+    chestCurrent = -1;
+    chestJudged = false;
+    switchTeam();
+    renderChest();
 }
-
 /* KONFETTI */
-
-function launchConfetti(){
- const layer=$("confettiLayer");
- layer.innerHTML="";
-
- const colors=["#efc77e","#67b6ff","#70e5ed","#4be0a0","#ff727e","#ffffff"];
-
- for(let i=0;i<(lite?0:65);i++){
-  const piece=document.createElement("div");
-  piece.className="confetti-piece";
-
-  piece.style.left=Math.random()*100+"%";
-  piece.style.background=colors[Math.floor(Math.random()*colors.length)];
-  piece.style.animationDuration=(3+Math.random()*3)+"s";
-  piece.style.animationDelay=(Math.random()*1.5)+"s";
-  piece.style.setProperty("--drift",(Math.random()*300-150)+"px");
-  piece.style.width=(6+Math.random()*8)+"px";
-  piece.style.height=(9+Math.random()*13)+"px";
-
-  layer.appendChild(piece);
- }
-
- clearTimeout(confettiTimeout);
- confettiTimeout=setTimeout(()=>{
-  layer.innerHTML="";
- },7000);
+function launchConfetti() {
+    var layer = $("confettiLayer");
+    layer.innerHTML = "";
+    var colors = ["#efc77e", "#67b6ff", "#70e5ed", "#4be0a0", "#ff727e", "#ffffff"];
+    for (var i = 0; i < (lite ? 0 : 65); i++) {
+        var piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = Math.random() * 100 + "%";
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (3 + Math.random() * 3) + "s";
+        piece.style.animationDelay = (Math.random() * 1.5) + "s";
+        piece.style.width = (6 + Math.random() * 8) + "px";
+        piece.style.height = (9 + Math.random() * 13) + "px";
+        layer.appendChild(piece);
+    }
+    clearTimeout(confettiTimeout);
+    confettiTimeout = setTimeout(function () {
+        layer.innerHTML = "";
+    }, 7000);
 }
-
 /* G‘OLIB EKRANINI OCHISH */
-
-function showWinnerCelebration(){
- const winnerScreen=$("winnerCelebration");
-
- if(teams[0].score===teams[1].score){
-  $("celebrationName").textContent="DURRANG!";
-  $("celebrationScore").textContent=teams[0].score+" : "+teams[1].score;
-  $("celebrationMessage").textContent="Ikki jamoa ham ajoyib natija ko‘rsatdi!";
- }else{
-  const winnerIndex=teams[0].score>teams[1].score?0:1;
-  const winner=teams[winnerIndex];
-
-  $("celebrationName").textContent=winner.name+" G‘OLIB!";
-  $("celebrationScore").textContent=winner.score+" BALL";
-  $("celebrationMessage").textContent="Tabriklaymiz! Siz bugungi bellashuv g‘olibisiz!";
- }
-
- winnerScreen.classList.add("show");
- launchConfetti();
- playWinnerMusic();
+function showWinnerCelebration() {
+    var winnerScreen = $("winnerCelebration");
+    if (teams[0].score === teams[1].score) {
+        $("celebrationName").textContent = "DURRANG!";
+        $("celebrationScore").textContent = teams[0].score + " : " + teams[1].score;
+        $("celebrationMessage").textContent = "Ikki jamoa ham ajoyib natija ko‘rsatdi!";
+    }
+    else {
+        var winnerIndex = teams[0].score > teams[1].score ? 0 : 1;
+        var winner = teams[winnerIndex];
+        $("celebrationName").textContent = winner.name + " G‘OLIB!";
+        $("celebrationScore").textContent = winner.score + " BALL";
+        $("celebrationMessage").textContent = "Tabriklaymiz! Siz bugungi bellashuv g‘olibisiz!";
+    }
+    winnerScreen.classList.add("show");
+    launchConfetti();
+    playWinnerMusic();
 }
-
-function closeCelebration(){
- $("winnerCelebration").classList.remove("show");
- $("confettiLayer").innerHTML="";
- stopAllMusic();
-
- showResults(false);
+function closeCelebration() {
+    $("winnerCelebration").classList.remove("show");
+    $("confettiLayer").innerHTML = "";
+    stopAllMusic();
+    showResults(false);
 }
-
 /* NATIJALAR */
-
-function showResults(showCelebration){
- if(typeof showCelebration==="undefined")showCelebration=true;
- stopQuestionAudio();
- hideTimer();
-
- $("resultName1").textContent=teams[0].name;
- $("resultName2").textContent=teams[1].name;
- $("resultScore1").textContent=teams[0].score;
- $("resultScore2").textContent=teams[1].score;
-
- if(teams[0].score===teams[1].score){
-  $("winnerTitle").textContent="DURRANG!";
-  $("winnerDesc").textContent="Ikki jamoa ham bir xil natija qayd etdi.";
- }else{
-  const w=teams[teams[0].score>teams[1].score?0:1];
-  $("winnerTitle").textContent=w.name+" G‘OLIB!";
-  $("winnerDesc").textContent="Tabriklaymiz! Ajoyib bilim va jamoaviy harakat.";
- }
-
- go("results");
-
- if(showCelebration){
-  showWinnerCelebration();
- }
+function showResults(showCelebration) {
+    if (typeof showCelebration === "undefined")
+        showCelebration = true;
+    stopQuestionAudio();
+    hideTimer();
+    $("resultName1").textContent = teams[0].name;
+    $("resultName2").textContent = teams[1].name;
+    $("resultScore1").textContent = teams[0].score;
+    $("resultScore2").textContent = teams[1].score;
+    if (teams[0].score === teams[1].score) {
+        $("winnerTitle").textContent = "DURRANG!";
+        $("winnerDesc").textContent = "Ikki jamoa ham bir xil natija qayd etdi.";
+    }
+    else {
+        var w = teams[teams[0].score > teams[1].score ? 0 : 1];
+        $("winnerTitle").textContent = w.name + " G‘OLIB!";
+        $("winnerDesc").textContent = "Tabriklaymiz! Ajoyib bilim va jamoaviy harakat.";
+    }
+    go("results");
+    if (showCelebration) {
+        showWinnerCelebration();
+    }
 }
-
 /* QAYTA BOSHLASH */
-
-function resetAll(){
- if(!confirm("Bellashuv natijalari o‘chirilsinmi?"))return;
- completed={};started=false;roundSnapshot=null;
- stopQuestionAudio();
- hideTimer();
- stopAllMusic();
-
- $("winnerCelebration").classList.remove("show");
- $("confettiLayer").innerHTML="";
-
- teams=[
-  {name:$("name1").value.trim()||"ZUKKOLAR",score:0},
-  {name:$("name2").value.trim()||"BILIMDONLAR",score:0}
- ];
-
- $("name1").value=teams[0].name;
- $("name2").value=teams[1].name;
-
- active=0;
- index=0;
- chestDone=0;
- chestCurrent=-1;
- chestUsed=new Set();
- chestJudged=false;
- answered=false;
-
- updateScores();
- go("teams");
+function resetAll() {
+    if (!confirm("Bellashuv natijalari o‘chirilsinmi?"))
+        return;
+    completed = {};
+    started = false;
+    roundSnapshot = null;
+    stopQuestionAudio();
+    hideTimer();
+    stopAllMusic();
+    $("winnerCelebration").classList.remove("show");
+    $("confettiLayer").innerHTML = "";
+    teams = [
+        { name: $("name1").value.trim() || "ZUKKOLAR", score: 0 },
+        { name: $("name2").value.trim() || "BILIMDONLAR", score: 0 }
+    ];
+    $("name1").value = teams[0].name;
+    $("name2").value = teams[1].name;
+    active = 0;
+    index = 0;
+    chestDone = 0;
+    chestCurrent = -1;
+    chestUsed = new LegacySet();
+    chestJudged = false;
+    answered = false;
+    updateScores();
+    go("teams");
 }
-
-
-
-var roundSnapshot=null;
-function escapeHTML(v){return String(v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function exitRound(){if(roundSnapshot){if(!confirm("Bo‘limni tark etasizmi? Ushbu bo‘lim ballari bekor qilinadi."))return;teams[0].score=roundSnapshot.scores[0];teams[1].score=roundSnapshot.scores[1];active=roundSnapshot.active;roundSnapshot=null;updateScores();}go("games");}
-function updateMenu(){var keys=["quiz","chest","who","truth","wrong","fast"];nodes(".game-card").forEach(function(b,i){b.disabled=!!completed[keys[i]];var a=b.querySelector(".arrow");a.textContent=b.disabled?"✓":"↗";});$("gameTeamText").textContent=teams[active].name+" navbati • "+Object.keys(completed).length+" / 6 bo‘lim yakunlandi";}
-function toggleSound(){muted=!muted;$("soundToggle").textContent=muted?"Ovoz: o‘chiq":"Ovoz: yoqilgan";if(muted){stopAllMusic();stopQuestionAudio();}else sound("good");}
-function toggleLite(){lite=!lite;document.body.classList.toggle("lite",lite);$("liteToggle").textContent=lite?"Yengil rejim: yoqilgan":"Yengil rejim: o‘chiq";}
+var roundSnapshot = null;
+function escapeHTML(v) { return String(v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function exitRound() { if (roundSnapshot) {
+    if (!confirm("Bo‘limni tark etasizmi? Ushbu bo‘lim ballari bekor qilinadi."))
+        return;
+    teams[0].score = roundSnapshot.scores[0];
+    teams[1].score = roundSnapshot.scores[1];
+    active = roundSnapshot.active;
+    roundSnapshot = null;
+    updateScores();
+} go("games"); }
+function updateMenu() { var keys = ["quiz", "chest", "who", "truth", "wrong", "fast"]; nodes(".game-card").forEach(function (b, i) { b.disabled = !!completed[keys[i]]; var a = b.querySelector(".arrow"); a.textContent = b.disabled ? "✓" : "↗"; }); $("gameTeamText").textContent = teams[active].name + " navbati • " + Object.keys(completed).length + " / 6 bo‘lim yakunlandi"; }
+function toggleSound() { muted = !muted; $("soundToggle").textContent = muted ? "Ovoz: o‘chiq" : "Ovoz: yoqilgan"; if (muted) {
+    stopAllMusic();
+    stopQuestionAudio();
+}
+else
+    sound("good"); }
+function toggleLite() { lite = !lite; document.body.classList.toggle("lite", lite); $("liteToggle").textContent = lite ? "Yengil rejim: yoqilgan" : "Yengil rejim: o‘chiq"; }
 /* DASTLABKI HOLAT */
-
 updateScores();
 updateTimerSettingsInfo();
+(function () {
+    var lastTouch = 0, target = null, x = 0, y = 0;
+    function buttonOf(n) { while (n && n !== document) {
+        if (n.tagName === 'BUTTON')
+            return n;
+        n = n.parentNode;
+    } return null; }
+    document.addEventListener('touchstart', function (e) { var t = e.changedTouches[0]; target = buttonOf(e.target); x = t.clientX; y = t.clientY; }, false);
+    document.addEventListener('touchend', function (e) { var t = e.changedTouches[0], b = buttonOf(e.target); if (b && b === target && !b.disabled && Math.abs(t.clientX - x) < 20 && Math.abs(t.clientY - y) < 20) {
+        e.preventDefault();
+        lastTouch = Date.now();
+        b.click();
+    } target = null; }, false);
+    document.addEventListener('keydown', function (e) { var k = e.keyCode, a = document.activeElement; if (k === 13 && a && a.tagName === 'BUTTON') {
+        e.preventDefault();
+        a.click();
+        return;
+    } if (k < 37 || k > 40 || a && a.tagName === 'INPUT')
+        return; var bs = nodes('button').filter(function (b) { return !b.disabled && b.offsetWidth > 0 && b.offsetHeight > 0; }); if (!bs.length)
+        return; var r = a && a.getBoundingClientRect ? a.getBoundingClientRect() : null, best = null, dist = Infinity; if (r) {
+        bs.forEach(function (b) { if (b === a)
+            return; var q = b.getBoundingClientRect(), dx = (q.left + q.right - r.left - r.right) / 2, dy = (q.top + q.bottom - r.top - r.bottom) / 2; var primary = k === 37 ? -dx : k === 39 ? dx : k === 38 ? -dy : dy; var cross = k === 37 || k === 39 ? dy : dx; if (primary > 2) {
+            var d = primary + Math.abs(cross) * 2;
+            if (d < dist) {
+                dist = d;
+                best = b;
+            }
+        } });
+    } e.preventDefault(); (best || bs[0]).focus(); }, false);
+    document.body.classList.add('lite');
+    lite = true;
+    $('liteToggle').textContent = 'Yengil rejim: yoqilgan';
+    $('tvStatus').textContent = 'TV rejimi tayyor';
+})();
 </script>
 </body>
 </html>
